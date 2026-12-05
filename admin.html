@@ -9,11 +9,15 @@ body{background:#111;color:#fff;font-family:sans-serif;padding:12px;margin:0}
 .tabs button.active{background:#d4a017;color:#000}
 input,select{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;font-size:15px;box-sizing:border-box}
 .card{background:#222;padding:14px;border-radius:10px;margin:10px 0}
-.btn{width:100%;padding:13px;border:none;border-radius:8px;font-weight:bold;font-size:15px;background:#d4a017}
+.btn{width:100%;padding:13px;border:none;border-radius:8px;font-weight:bold;font-size:15px;background:#d4a017;margin-top:6px}
 .btnGreen{background:#25D366}
+.btnBlue{background:#2196F3;color:#fff}
 .btnRed{background:#ff4444;color:#fff}
+.btnGrey{background:#555;color:#fff}
+.btnOrange{background:#ff9800;color:#000}
 .ord{background:#222;padding:14px;border-radius:10px;margin:10px 0}
 .pend{color:#ffd700}
+.off{opacity:0.6}
 </style>
 </head>
 <body>
@@ -23,7 +27,6 @@ input,select{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;
 <button id="tabOrderBtn" onclick="showTab('orders')">🧾 Orders <span id="orderCount"></span></button>
 </div>
 
-<!-- MENU WALA HISSA -->
 <div id="menuTab">
 <h3>Naya Item Add Karein</h3>
 <div class="card">
@@ -37,12 +40,12 @@ input,select{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;
 <div id="menuList"></div>
 </div>
 
-<!-- ORDER WALA HISSA -->
 <div id="ordersTab" style="display:none">
-<h3>Pending Orders</h3>
-<p>Payment check karke Confirm dabayein, customer ko WhatsApp par msg chala jayega.</p>
+<h3>Orders</h3>
+<p>Payment check karke Confirm dabayein. Order pohanch jaye to Delivered dabayein.</p>
 <div id="orderList"></div>
-<button class="btn" onclick="loadOrders()">🔄 Refresh Orders</button>
+<button class="btn btnGrey" onclick="loadOrders()">🔄 Refresh Orders</button>
+<button class="btn btnRed" onclick="deleteAllOrders()">🗑️ Saare Orders Delete Karo</button>
 </div>
 
 <script>
@@ -61,26 +64,34 @@ let name=document.getElementById('name').value.trim();
 let price=parseInt(document.getElementById('price').value);
 let desc=document.getElementById('desc').value.trim();
 if(!cat||!name||!price){alert('Category, Naam aur Price likhein');return;}
-items.push({cat:cat,name:name,price:price,desc:desc});
+items.push({cat:cat,name:name,price:price,desc:desc,soldOut:false});
 saveMenu();
 document.getElementById('name').value='';document.getElementById('price').value='';document.getElementById('desc').value='';
 alert('Item Add Ho Gaya!');
 }
 function delItem(i){ if(confirm('Ye item delete karna hai?')){ items.splice(i,1); saveMenu(); } }
+function toggleSoldOut(i){ items[i].soldOut=!items[i].soldOut; saveMenu(); }
 function showMenu(){
 let h='';
 if(items.length==0) h='Koi item nahi hai.';
-items.forEach((it,i)=>{ h+=`<div class="card"><b>${it.name}</b> - Rs ${it.price}<br><small>${it.cat} | ${it.desc||''}</small><br><br><button class="btn btnRed" onclick="delItem(${i})">DELETE</button></div>`; });
+items.forEach((it,i)=>{
+let sold=it.soldOut||false;
+h+=`<div class="card ${sold?'off':''}"><b>${it.name}</b> - Rs ${it.price} ${sold?'<span style="color:#ff4444"> [SOLD OUT]</span>':''}<br><small>${it.cat} | ${it.desc||''}</small><br><br><button class="btn ${sold?'btnGreen':'btnOrange'}" onclick="toggleSoldOut(${i})">${sold?'✅ Wapas ON Karo - Available Hai':'⛔ SOLD OUT Karo'}</button><button class="btn btnRed" onclick="delItem(${i})">DELETE</button></div>`;
+});
 document.getElementById('menuList').innerHTML=h;
 }
 function loadOrders(){
 let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
-let pending=all.filter(o=>o.status=='PENDING');
+let pending=all.filter(o=>o.status=='PENDING' || o.status=='CONFIRMED');
 document.getElementById('orderCount').innerText=pending.length>0?'('+pending.length+')':'';
 if(all.length==0){document.getElementById('orderList').innerHTML='Koi order nahi hai.';return;}
 let h='';
 all.slice().reverse().forEach(o=>{
-h+=`<div class="ord"><b>${o.id}</b> - <span class="pend">${o.status}</span><br>Table: ${o.table}<br>Items: ${o.items}<br><b>Total: Rs ${o.total}</b><br>Payment: ${o.pay}<br>Sender: ${o.sender}<br>Customer WhatsApp: ${o.custNum}<br>Time: ${o.time}<br><br>${o.status=='PENDING'?`<button class="btn btnGreen" onclick="confirmOrder('${o.id}')">✅ Bill Paid - CONFIRM KARO (10-15 Min)</button>`:`<b style="color:#25D366">✅ CONFIRMED</b>`}</div>`;
+let btns='';
+if(o.status=='PENDING'){ btns=`<button class="btn btnGreen" onclick="confirmOrder('${o.id}')">✅ Bill Paid - CONFIRM KARO (10-15 Min)</button>`; }
+else if(o.status=='CONFIRMED'){ btns=`<b style="color:#25D366">✅ CONFIRMED - Ban Raha Hai</b><br><button class="btn btnBlue" onclick="deliveredOrder('${o.id}')">🛵 DELIVERED KARO - Customer Tak Pohanch Gaya</button>`; }
+else if(o.status=='DELIVERED'){ btns=`<b style="color:#2196F3">🛵 DELIVERED - Customer Tak Pohanch Gaya</b>`; }
+h+=`<div class="ord"><b>${o.id}</b> - <span class="pend">${o.status}</span><br>Table: ${o.table}<br>Items: ${o.items}<br><b>Total: Rs ${o.total}</b><br>Payment: ${o.pay}<br>Sender: ${o.sender}<br>Customer WhatsApp: ${o.custNum}<br>Time: ${o.time}<br><br>${btns}<br><button class="btn btnRed" onclick="deleteOrder('${o.id}')">🗑️ Is Order Ko Delete Karo</button></div>`;
 });
 document.getElementById('orderList').innerHTML=h;
 }
@@ -95,7 +106,34 @@ let num=(o.custNum||'').replace(/\D/g,'');
 if(num.startsWith('0')){ num='92'+num.slice(1); }
 let cmsg=`*KORA - ORDER CONFIRMED ✅*%0A%0A*Order ID:* ${o.id}%0A*Table:* ${o.table}%0A*Total: Rs ${o.total}*%0A%0A✅ Admin ne Bill Paid check karke Confirm kar diya hai.%0A⏰ *10-15 Min me ready ho jayega.*%0A%0AWaiting khatam, apka order ban raha hai. Shukriya! 🍔`;
 if(num){ window.open(`https://wa.me/${num}?text=${cmsg}`,'_blank'); }
-alert('Order Confirm Ho Gaya! Customer ko WhatsApp par 10-15 Min wala msg bhej diya gaya.');
+alert('Order Confirm Ho Gaya!');
+loadOrders();
+}
+function deliveredOrder(id){
+let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
+let o=all.find(x=>x.id==id);
+if(!o){ o=JSON.parse(localStorage.getItem('order_'+id)||'{}'); }
+o.status='DELIVERED';
+localStorage.setItem('order_'+id, JSON.stringify(o));
+all=all.map(x=>x.id==id?o:x); localStorage.setItem('kora_all_orders', JSON.stringify(all));
+let num=(o.custNum||'').replace(/\D/g,'');
+if(num.startsWith('0')){ num='92'+num.slice(1); }
+let cmsg=`*KORA - ORDER DELIVERED 🛵✅*%0A%0A*Order ID:* ${o.id}%0A*Table:* ${o.table}%0A*Total: Rs ${o.total}*%0A%0A🛵 Apka order ap tak pohanch gaya hai.%0AEnjoy karein! Shukriya! 🍔`;
+if(num){ window.open(`https://wa.me/${num}?text=${cmsg}`,'_blank'); }
+alert('Order Delivered Ho Gaya! Customer ko msg chala gaya.');
+loadOrders();
+}
+function deleteOrder(id){
+if(!confirm('Ye order delete karna hai?')) return;
+let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
+all=all.filter(x=>x.id!=id);
+localStorage.setItem('kora_all_orders', JSON.stringify(all));
+localStorage.removeItem('order_'+id);
+loadOrders();
+}
+function deleteAllOrders(){
+if(!confirm('Saare orders delete karne hain?')) return;
+localStorage.removeItem('kora_all_orders');
 loadOrders();
 }
 showMenu(); loadOrders(); setInterval(loadOrders,5000);
