@@ -31,6 +31,9 @@ input{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;font-si
 .tableBox table{width:100%;border-collapse:collapse;font-size:14px}
 .tableBox th,.tableBox td{padding:6px;text-align:left;border-bottom:1px solid #444}
 .tableBox th{color:#ffd700}
+#pinBox{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.85);z-index:999;justify-content:center;align-items:center}
+.pinCard{background:#222;padding:22px;border-radius:14px;width:85%;max-width:320px;text-align:center}
+.pinCard input{text-align:center;font-size:24px;letter-spacing:8px;font-weight:bold}
 </style>
 </head>
 <body>
@@ -39,7 +42,6 @@ input{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;font-si
 <button id="tabMenuBtn" class="active" onclick="showTab('menu')">📋 Menu</button>
 <button id="tabOrderBtn" onclick="showTab('orders')">🧾 Orders <span id="orderCount"></span></button>
 </div>
-
 <div id="menuTab">
 <h3>Add Item</h3>
 <div class="card">
@@ -52,7 +54,6 @@ input{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;font-si
 <h3>Menu List</h3>
 <div id="menuList"></div>
 </div>
-
 <div id="ordersTab" style="display:none">
 <h3>Dashboard</h3>
 <div class="dash">
@@ -65,16 +66,25 @@ input{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;font-si
 <div class="dashBox"><small>Confirmed</small><b id="totalConfirmed" style="color:#25D366">0</b></div>
 <div class="dashBox"><small>Cash / Jazz / Bank</small><b id="paySplit" style="font-size:14px">-</b></div>
 </div>
-
 <h3>Table Wise Count</h3>
 <div id="tableWise"></div>
-
 <h3>Orders - Bill Wise</h3>
 <div id="orderList"></div>
 <button class="btn btnGrey" onclick="loadOrders()">🔄 Refresh</button>
 </div>
-
+<div id="pinBox">
+<div class="pinCard">
+<h3 style="margin:0">🔐 Enter PIN</h3>
+<p style="color:#aaa;font-size:13px">4 Digit PIN - Delivered Ke Liye</p>
+<input id="pinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••">
+<div id="pinErr" style="color:#ff4444;font-size:13px;font-weight:bold;display:none">Wrong PIN - Try Again</div>
+<button class="btn btnGreen" onclick="checkPin()">✅ Confirm Delivered</button>
+<button class="btn btnGrey" onclick="closePin()">Cancel</button>
+</div>
+</div>
 <script>
+let DELIVERED_PIN="9090";
+let pendingDeliveredId=null;
 let items=JSON.parse(localStorage.getItem('kora_menu')||'[]');
 function showTab(t){
 document.getElementById('menuTab').style.display=t=='menu'?'block':'none';
@@ -126,8 +136,6 @@ function loadOrders(){
 let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
 let pending=all.filter(o=>o.status=='PENDING' || o.status=='CONFIRMED');
 document.getElementById('orderCount').innerText=pending.length>0?'('+pending.length+')':'';
-
-// --- DASHBOARD CALCULATION ---
 let totalPay=0; let delCount=0; let pendCount=0; let confCount=0;
 let cash=0, jazz=0, bank=0;
 let byTable={};
@@ -152,8 +160,6 @@ document.getElementById('totalDelivered').innerText=delCount;
 document.getElementById('totalPending').innerText=pendCount;
 document.getElementById('totalConfirmed').innerText=confCount;
 document.getElementById('paySplit').innerText='Cash '+cash+' / Jazz '+jazz+' / Bank '+bank;
-
-// --- TABLE WISE ---
 if(all.length==0){
 document.getElementById('tableWise').innerHTML='No Orders.';
 }else{
@@ -164,7 +170,6 @@ th+=`<tr><td><b>${t}</b></td><td>${byTable[t].count} Orders</td><td>Rs ${byTable
 th+='</table></div>';
 document.getElementById('tableWise').innerHTML=th;
 }
-
 if(all.length==0){document.getElementById('orderList').innerHTML='No Orders.';return;}
 let h='';
 all.slice().reverse().forEach(o=>{
@@ -178,7 +183,7 @@ rows+=`<tr><td>${sn++}</td><td>${it.name}</td><td>${it.qty}</td><td>Rs ${line}</
 let btns='';
 let delBtn='';
 if(o.status=='PENDING'){ btns=`<button class="btn btnGreen" onclick="confirmOrder('${o.id}')">✅ CONFIRM - 10-15 Min</button>`; delBtn=`<button class="btn btnRed" onclick="deleteOrder('${o.id}')">🗑️ Delete This Bill</button>`; }
-else if(o.status=='CONFIRMED'){ btns=`<b style="color:#25D366">✅ CONFIRMED</b><br><button class="btn btnBlue" onclick="deliveredOrder('${o.id}')">🛵 DELIVERED</button>`; delBtn=`<button class="btn btnRed" onclick="deleteOrder('${o.id}')">🗑️ Delete This Bill</button>`; }
+else if(o.status=='CONFIRMED'){ btns=`<b style="color:#25D366">✅ CONFIRMED</b><br><button class="btn btnBlue" onclick="askPin('${o.id}')">🛵 DELIVERED - Enter PIN</button>`; delBtn=`<button class="btn btnRed" onclick="deleteOrder('${o.id}')">🗑️ Delete This Bill</button>`; }
 else if(o.status=='DELIVERED'){ btns=`<b style="color:#2196F3">🛵 DELIVERED - DONE ✅</b><br><small style="color:#666">This bill is saved. Cannot delete.</small>`; delBtn=''; }
 h+=`<div class="bill">
 <h3>KORA 🍔</h3><div class="center">BILL<br>Order ID: ${o.id}<br>Table: ${o.table}<br>Time: ${o.time}</div>
@@ -199,6 +204,27 @@ localStorage.setItem('order_'+id, JSON.stringify(o));
 all=all.map(x=>x.id==id?o:x); localStorage.setItem('kora_all_orders', JSON.stringify(all));
 alert('Bill Confirmed!');
 loadOrders();
+}
+function askPin(id){
+pendingDeliveredId=id;
+document.getElementById('pinInput').value='';
+document.getElementById('pinErr').style.display='none';
+document.getElementById('pinBox').style.display='flex';
+document.getElementById('pinInput').focus();
+}
+function closePin(){
+pendingDeliveredId=null;
+document.getElementById('pinBox').style.display='none';
+}
+function checkPin(){
+let pin=document.getElementById('pinInput').value;
+if(pin==DELIVERED_PIN){
+closePin();
+deliveredOrder(pendingDeliveredId);
+}else{
+document.getElementById('pinErr').style.display='block';
+document.getElementById('pinInput').value='';
+}
 }
 function deliveredOrder(id){
 let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
