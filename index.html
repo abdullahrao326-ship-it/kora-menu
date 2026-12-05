@@ -16,6 +16,7 @@ select,input{width:100%;padding:10px;border-radius:8px;border:none;margin:6px 0;
 .paybtns button{flex:1;padding:13px 4px;font-size:14px;background:#444;color:#fff}
 .paybtns button.active{background:#d4a017;color:#000}
 .copybtn{background:#fff;color:#000;padding:6px 10px;font-size:12px}
+.accbox{background:#111;padding:10px;border-radius:8px;text-align:center;margin-top:6px;border:1px dashed #d4a017}
 </style>
 </head>
 <body>
@@ -31,7 +32,7 @@ select,input{width:100%;padding:10px;border-radius:8px;border:none;margin:6px 0;
 <button id="btnCash" class="active" onclick="setPay('Cash')">💵 Cash</button>
 <button id="btnJazz" onclick="setPay('JazzCash')">📱 JazzCash</button>
 </div>
-<div id="payInfo" style="font-size:13px;color:#ffd700;line-height:1.5">Cash select hai - Order ke baad table pe cash de dein.</div>
+<div id="payInfo"></div>
 <b style="display:block;margin-top:10px">Payment Ki Hai Ya Nahi?</b>
 <select id="payStatus">
 <option value="❌ UNPAID - Abhi Nahi Ki">❌ Abhi Payment Nahi Ki</option>
@@ -53,10 +54,15 @@ payMethod=m;
 document.getElementById('btnCash').className=m=='Cash'?'active':'';
 document.getElementById('btnJazz').className=m=='JazzCash'?'active':'';
 let total=document.getElementById('total').innerText;
-if(m=='Cash'){document.getElementById('payInfo').innerHTML='Cash select hai - Order ke baad table pe cash de dein.'}
-else{document.getElementById('payInfo').innerHTML='JazzCash select hai - <b>Rs '+total+'</b> is number pe bhejein:<br><b>'+PAY_NUMBER+'</b> <button class="copybtn" onclick="copyNum()">Copy Number</button><br>Phir neeche apna number likhein jis se bheja hai.'}
+if(m=='Cash'){
+document.getElementById('payInfo').innerHTML='<div class="accbox">💵 <b>Cash - Take the money from the table</b><br><small>Order ke baad waiter table se cash le lega.</small></div>';
+document.getElementById('senderNum').style.display='none';
+}else{
+document.getElementById('payInfo').innerHTML='<div class="accbox">📱 <b>JazzCash Account Number:</b><br><span style="font-size:22px;color:#ffd700;font-weight:bold">'+PAY_NUMBER+'</span><br><button class="copybtn" onclick="copyNum()">Copy Account Number</button><br><small>Rs '+total+' is account pe bhejein</small></div>';
+document.getElementById('senderNum').style.display='block';
 }
-function copyNum(){navigator.clipboard.writeText(PAY_NUMBER);alert('Number Copy Ho Gaya: '+PAY_NUMBER)}
+}
+function copyNum(){navigator.clipboard.writeText(PAY_NUMBER);alert('Account Number Copy Ho Gaya: '+PAY_NUMBER)}
 let items=JSON.parse(localStorage.getItem('kora_menu')||'[]');
 if(items.length==0){items=[{cat:'Pizza',name:'Chicken Tikka Pizza',price:999,desc:'Cheesy'},{cat:'Burger',name:'Zinger Burger',price:450,desc:'Crispy'}]}
 let cart={};
@@ -85,7 +91,11 @@ for(let i in cart){let it=items[i];let q=cart[i];total+=it.price*q;msg+=`${q}x $
 if(total==0){alert('Pehle kuch ADD karein');return;}
 let ps=document.getElementById('payStatus').value;
 let sender=document.getElementById('senderNum').value||'Nahi diya';
-msg+=`----------------%0A*Total: Rs ${total}*%0A*Payment:* ${payMethod}%0A*Status:* ${ps}%0A*Sender Number:* ${sender}`;
+if(payMethod=='Cash'){
+msg+=`----------------%0A*Total: Rs ${total}*%0A*Payment:* Cash - Take the money from the table`;
+}else{
+msg+=`----------------%0A*Total: Rs ${total}*%0A*Payment:* JazzCash%0A*Our Account:* ${PAY_NUMBER}%0A*Status:* ${ps}%0A*Sender Number:* ${sender}`;
+}
 window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`,'_blank');
 }
 showMenu();showCart();
