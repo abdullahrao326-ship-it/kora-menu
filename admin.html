@@ -1,60 +1,104 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KORA Admin</title>
+<html>
+<head><meta name="viewport" content="width=device-width, initial-scale=1"><title>KORA Admin</title>
 <style>
-*{box-sizing:border-box;font-family:sans-serif}
-body{background:#111;color:#fff;padding:15px;margin:0}
-h1{text-align:center;color:#d4a017}
-.box{background:#222;padding:15px;border-radius:12px;margin-bottom:15px}
-input,select,textarea{width:100%;padding:12px;margin:6px 0;border-radius:8px;border:none;background:#333;color:#fff;font-size:16px}
-button{width:100%;padding:13px;background:#d4a017;border:none;border-radius:8px;font-weight:bold;font-size:16px;color:#000}
-.item{background:#333;padding:12px;border-radius:10px;margin:8px 0;display:flex;justify-content:space-between;align-items:center}
-.item b{color:#ffd700}
-.del{background:red;color:#fff;width:auto;padding:8px 12px}
-a{color:#ffd700;display:block;text-align:center;margin-top:10px}
+body{background:#111;color:#fff;font-family:sans-serif;padding:12px;margin:0}
+.top{background:#d4a017;color:#000;padding:12px;border-radius:10px;text-align:center;font-weight:bold;font-size:18px}
+.tabs{display:flex;gap:8px;margin:14px 0}
+.tabs button{flex:1;padding:13px;border-radius:10px;font-size:15px;font-weight:bold;background:#333;color:#fff;border:none}
+.tabs button.active{background:#d4a017;color:#000}
+input,select{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;font-size:15px;box-sizing:border-box}
+.card{background:#222;padding:14px;border-radius:10px;margin:10px 0}
+.btn{width:100%;padding:13px;border:none;border-radius:8px;font-weight:bold;font-size:15px;background:#d4a017}
+.btnGreen{background:#25D366}
+.btnRed{background:#ff4444;color:#fff}
+.ord{background:#222;padding:14px;border-radius:10px;margin:10px 0}
+.pend{color:#ffd700}
 </style>
 </head>
 <body>
-<h1>KORA - Admin Panel</h1>
-<div class="box">
-<h3>Add / Edit Item</h3>
-<select id="cat"><option>Pizza</option><option>Burger</option><option>Shawarma</option><option>Drinks</option><option>Deals</option></select>
-<input id="name" placeholder="Item Name - jaise Zinger Burger">
-<input id="price" type="number" placeholder="Price - jaise 450">
-<textarea id="desc" placeholder="Description"></textarea>
-<input id="img" placeholder="Image Link (optional)">
-<button onclick="save()">Save Item</button>
+<div class="top">KORA - ADMIN 🍔</div>
+<div class="tabs">
+<button id="tabMenuBtn" class="active" onclick="showTab('menu')">📋 Menu</button>
+<button id="tabOrderBtn" onclick="showTab('orders')">🧾 Orders <span id="orderCount"></span></button>
 </div>
-<div class="box">
-<h3>Menu Items</h3>
-<div id="list"></div>
-<button onclick="clearAll()" style="background:#555;color:#fff;margin-top:10px">Sab Delete Karein</button>
+
+<!-- MENU WALA HISSA -->
+<div id="menuTab">
+<h3>Naya Item Add Karein</h3>
+<div class="card">
+<input id="cat" placeholder="Category - Pizza / Burger / Shawarma">
+<input id="name" placeholder="Item Ka Naam - Zinger Burger">
+<input id="price" type="number" placeholder="Price - 450">
+<input id="desc" placeholder="Description - Crispy, Cheesy">
+<button class="btn" onclick="addItem()">+ ADD ITEM</button>
 </div>
-<a href="index.html">← Wapas Menu Dekhein</a>
+<h3>Menu List</h3>
+<div id="menuList"></div>
+</div>
+
+<!-- ORDER WALA HISSA -->
+<div id="ordersTab" style="display:none">
+<h3>Pending Orders</h3>
+<p>Payment check karke Confirm dabayein, customer ko WhatsApp par msg chala jayega.</p>
+<div id="orderList"></div>
+<button class="btn" onclick="loadOrders()">🔄 Refresh Orders</button>
+</div>
+
 <script>
-let items = JSON.parse(localStorage.getItem('kora_menu')||'[]');
-function show(){
-  let h='';
-  items.forEach((it,i)=>{
-    h+=`<div class="item"><div><b>${it.name}</b><br>${it.cat} - Rs ${it.price}<br><small>${it.desc||''}</small></div><button class="del" onclick="del(${i})">Delete</button></div>`;
-  });
-  document.getElementById('list').innerHTML = h || 'Koi item nahi hai';
+let items=JSON.parse(localStorage.getItem('kora_menu')||'[]');
+function showTab(t){
+document.getElementById('menuTab').style.display=t=='menu'?'block':'none';
+document.getElementById('ordersTab').style.display=t=='orders'?'block':'none';
+document.getElementById('tabMenuBtn').className=t=='menu'?'active':'';
+document.getElementById('tabOrderBtn').className=t=='orders'?'active':'';
+if(t=='orders') loadOrders();
 }
-function save(){
-  let name=document.getElementById('name').value;
-  let price=document.getElementById('price').value;
-  if(!name||!price){alert('Naam aur Price likhein');return;}
-  items.push({cat:document.getElementById('cat').value,name:name,price:price,desc:document.getElementById('desc').value,img:document.getElementById('img').value});
-  localStorage.setItem('kora_menu',JSON.stringify(items));
-  document.getElementById('name').value='';document.getElementById('price').value='';document.getElementById('desc').value='';document.getElementById('img').value='';
-  show();alert('Save ho gaya!');
+function saveMenu(){ localStorage.setItem('kora_menu', JSON.stringify(items)); showMenu(); }
+function addItem(){
+let cat=document.getElementById('cat').value.trim();
+let name=document.getElementById('name').value.trim();
+let price=parseInt(document.getElementById('price').value);
+let desc=document.getElementById('desc').value.trim();
+if(!cat||!name||!price){alert('Category, Naam aur Price likhein');return;}
+items.push({cat:cat,name:name,price:price,desc:desc});
+saveMenu();
+document.getElementById('name').value='';document.getElementById('price').value='';document.getElementById('desc').value='';
+alert('Item Add Ho Gaya!');
 }
-function del(i){items.splice(i,1);localStorage.setItem('kora_menu',JSON.stringify(items));show();}
-function clearAll(){if(confirm('Sab delete?')){items=[];localStorage.removeItem('kora_menu');show();}}
-show();
+function delItem(i){ if(confirm('Ye item delete karna hai?')){ items.splice(i,1); saveMenu(); } }
+function showMenu(){
+let h='';
+if(items.length==0) h='Koi item nahi hai.';
+items.forEach((it,i)=>{ h+=`<div class="card"><b>${it.name}</b> - Rs ${it.price}<br><small>${it.cat} | ${it.desc||''}</small><br><br><button class="btn btnRed" onclick="delItem(${i})">DELETE</button></div>`; });
+document.getElementById('menuList').innerHTML=h;
+}
+function loadOrders(){
+let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
+let pending=all.filter(o=>o.status=='PENDING');
+document.getElementById('orderCount').innerText=pending.length>0?'('+pending.length+')':'';
+if(all.length==0){document.getElementById('orderList').innerHTML='Koi order nahi hai.';return;}
+let h='';
+all.slice().reverse().forEach(o=>{
+h+=`<div class="ord"><b>${o.id}</b> - <span class="pend">${o.status}</span><br>Table: ${o.table}<br>Items: ${o.items}<br><b>Total: Rs ${o.total}</b><br>Payment: ${o.pay}<br>Sender: ${o.sender}<br>Customer WhatsApp: ${o.custNum}<br>Time: ${o.time}<br><br>${o.status=='PENDING'?`<button class="btn btnGreen" onclick="confirmOrder('${o.id}')">✅ Bill Paid - CONFIRM KARO (10-15 Min)</button>`:`<b style="color:#25D366">✅ CONFIRMED</b>`}</div>`;
+});
+document.getElementById('orderList').innerHTML=h;
+}
+function confirmOrder(id){
+let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
+let o=all.find(x=>x.id==id);
+if(!o){ o=JSON.parse(localStorage.getItem('order_'+id)||'{}'); }
+o.status='CONFIRMED';
+localStorage.setItem('order_'+id, JSON.stringify(o));
+all=all.map(x=>x.id==id?o:x); localStorage.setItem('kora_all_orders', JSON.stringify(all));
+let num=(o.custNum||'').replace(/\D/g,'');
+if(num.startsWith('0')){ num='92'+num.slice(1); }
+let cmsg=`*KORA - ORDER CONFIRMED ✅*%0A%0A*Order ID:* ${o.id}%0A*Table:* ${o.table}%0A*Total: Rs ${o.total}*%0A%0A✅ Admin ne Bill Paid check karke Confirm kar diya hai.%0A⏰ *10-15 Min me ready ho jayega.*%0A%0AWaiting khatam, apka order ban raha hai. Shukriya! 🍔`;
+if(num){ window.open(`https://wa.me/${num}?text=${cmsg}`,'_blank'); }
+alert('Order Confirm Ho Gaya! Customer ko WhatsApp par 10-15 Min wala msg bhej diya gaya.');
+loadOrders();
+}
+showMenu(); loadOrders(); setInterval(loadOrders,5000);
 </script>
 </body>
 </html>
