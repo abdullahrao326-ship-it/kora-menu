@@ -37,7 +37,7 @@ select,input{width:100%;padding:10px;border-radius:8px;border:none;margin:6px 0;
 <option value="❌ UNPAID - Abhi Nahi Ki">❌ Abhi Payment Nahi Ki</option>
 <option value="✅ PAID">✅ Maine Payment Kar Di Hai</option>
 </select>
-<input id="tid" placeholder="JazzCash TID likhein (agar paid hai)">
+<input id="senderNum" placeholder="Jis number se payment ki hai wo likhein - 03xx-xxxxxxx">
 </div>
 <button style="width:100%;padding:14px;font-size:16px;margin-top:10px" onclick="sendOrder()">Order on WhatsApp ✅</button>
 </div>
@@ -54,7 +54,7 @@ document.getElementById('btnCash').className=m=='Cash'?'active':'';
 document.getElementById('btnJazz').className=m=='JazzCash'?'active':'';
 let total=document.getElementById('total').innerText;
 if(m=='Cash'){document.getElementById('payInfo').innerHTML='Cash select hai - Order ke baad table pe cash de dein.'}
-else{document.getElementById('payInfo').innerHTML='JazzCash select hai - <b>Rs '+total+'</b> is number pe bhejein:<br><b>'+PAY_NUMBER+'</b> <button class="copybtn" onclick="copyNum()">Copy Number</button><br>Phir neeche TID likhein.'}
+else{document.getElementById('payInfo').innerHTML='JazzCash select hai - <b>Rs '+total+'</b> is number pe bhejein:<br><b>'+PAY_NUMBER+'</b> <button class="copybtn" onclick="copyNum()">Copy Number</button><br>Phir neeche apna number likhein jis se bheja hai.'}
 }
 function copyNum(){navigator.clipboard.writeText(PAY_NUMBER);alert('Number Copy Ho Gaya: '+PAY_NUMBER)}
 let items=JSON.parse(localStorage.getItem('kora_menu')||'[]');
@@ -84,8 +84,8 @@ let total=0;let msg=`*NEW ORDER - KORA*%0A*Table:* ${table}%0A----------------%0
 for(let i in cart){let it=items[i];let q=cart[i];total+=it.price*q;msg+=`${q}x ${it.name} - Rs ${it.price*q}%0A`}
 if(total==0){alert('Pehle kuch ADD karein');return;}
 let ps=document.getElementById('payStatus').value;
-let tid=document.getElementById('tid').value||'Nahi diya';
-msg+=`----------------%0A*Total: Rs ${total}*%0A*Payment:* ${payMethod}%0A*Status:* ${ps}%0A*TID:* ${tid}`;
+let sender=document.getElementById('senderNum').value||'Nahi diya';
+msg+=`----------------%0A*Total: Rs ${total}*%0A*Payment:* ${payMethod}%0A*Status:* ${ps}%0A*Sender Number:* ${sender}`;
 window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`,'_blank');
 }
 showMenu();showCart();
