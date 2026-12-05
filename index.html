@@ -108,7 +108,7 @@ localStorage.setItem('order_'+orderId, JSON.stringify(order));
 let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
 all.push(order); localStorage.setItem('kora_all_orders', JSON.stringify(all));
 let site=location.origin+location.pathname.replace('index.html','');
-let adminLink=site+'orders.html?order='+orderId;
+let adminLink=site+'admin.html?order='+orderId;
 let msg=`*NEW ORDER - ${orderId}*%0A*Table:* ${table}%0A*Items:* ${itemsText}%0A*Total: Rs ${total}*%0A*Payment:* ${payMethod}%0A*Sender Number:* ${sender}%0A*Customer WhatsApp:* ${custNum}%0A*Status:* PENDING - Admin Check Kar Raha Hai%0A%0A*Admin Confirm Karne Ke Liye Link Kholein:*%0A${adminLink}`;
 document.getElementById('orderIdShow').innerText='Order ID: '+orderId;
 document.getElementById('statusBox').style.display='block';
