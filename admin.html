@@ -44,7 +44,6 @@ input{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;font-si
 <button id="tabOrderBtn" onclick="showTab('orders')">🧾 Orders <span id="orderCount"></span></button>
 <button id="tabSalesBtn" onclick="showTab('sales')">📊 Daily Sales</button>
 </div>
-
 <div id="menuTab">
 <h3>Add Item</h3>
 <div class="card">
@@ -57,17 +56,19 @@ input{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;font-si
 <h3>Menu List</h3>
 <div id="menuList"></div>
 </div>
-
 <div id="ordersTab" style="display:none">
 <h3>Dashboard</h3>
 <div class="dash">
 <div class="dashBox"><small>Total Orders</small><b id="totalOrders">0</b></div>
-<div class="dashBox"><small>Total Payment</small><b id="totalPayment">Rs 0</b></div>
+<div class="dashBox"><small>Total Payment (Tax Samet)</small><b id="totalPayment">Rs 0</b></div>
 <div class="dashBox"><small>Delivered</small><b id="totalDelivered">0</b></div>
 </div>
 <div class="dash">
 <div class="dashBox"><small>Pending</small><b id="totalPending" style="color:#ff9800">0</b></div>
 <div class="dashBox"><small>Confirmed</small><b id="totalConfirmed" style="color:#25D366">0</b></div>
+<div class="dashBox"><small>Total Tax Collected</small><b id="totalTax" style="font-size:16px">Rs 0</b></div>
+</div>
+<div class="dash">
 <div class="dashBox"><small>Cash / Jazz / Bank</small><b id="paySplit" style="font-size:14px">-</b></div>
 </div>
 <h3>Table Wise Count</h3>
@@ -76,7 +77,6 @@ input{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;font-si
 <div id="orderList"></div>
 <button class="btn btnGrey" onclick="loadOrders()">🔄 Refresh</button>
 </div>
-
 <div id="salesTab" style="display:none">
 <h3>📊 Daily Sales - History</h3>
 <div class="dash">
@@ -87,7 +87,6 @@ input{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;font-si
 <div id="dailySalesList"></div>
 <button class="btn btnGrey" onclick="loadDailySales()">🔄 Refresh Sales</button>
 </div>
-
 <div id="pinBox">
 <div class="pinCard">
 <h3 style="margin:0">🔐 Enter PIN</h3>
@@ -98,7 +97,6 @@ input{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;font-si
 <button class="btn btnGrey" onclick="closePin()">Cancel</button>
 </div>
 </div>
-
 <script>
 let DELETE_PIN="9090";
 let pendingDeleteId=null;
@@ -152,11 +150,22 @@ function getPrice(name){
 let f=items.find(i=>i.name.toLowerCase()==name.toLowerCase());
 return f?f.price:0;
 }
-function getOrderTotal(o){
-let calc=0;
-parseItems(o.items).forEach(it=>{ calc+=getPrice(it.name)*it.qty; });
-return calc>0?calc:o.total;
+// --- SALES TAX LOGIC ---
+function getTaxRateFor(pay){
+if(pay=='Cash') return 15;
+return 8;
 }
+function calcBill(o){
+let subtotal=0;
+parseItems(o.items).forEach(it=>{ subtotal+=getPrice(it.name)*it.qty; });
+if(subtotal==0 && o.subtotal) subtotal=o.subtotal;
+let taxRate = o.taxRate || getTaxRateFor(o.pay);
+let tax = o.tax || Math.round(subtotal*taxRate/100);
+let grand = subtotal+tax;
+if(o.total && o.total>subtotal && !o.subtotal) { grand=o.total; tax=grand-subtotal; }
+return {subtotal:subtotal, tax:tax, taxRate:taxRate, grand:grand};
+}
+function getOrderTotal(o){ return calcBill(o).grand; }
 function getOrderDate(o){
 if(o.date) return o.date;
 if(o.time && o.time.includes('/')) return o.time;
@@ -166,12 +175,12 @@ function loadOrders(){
 let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
 let pending=all.filter(o=>o.status=='PENDING' || o.status=='CONFIRMED');
 document.getElementById('orderCount').innerText=pending.length>0?'('+pending.length+')':'';
-let totalPay=0; let delCount=0; let pendCount=0; let confCount=0;
+let totalPay=0; let totalTaxAll=0; let delCount=0; let pendCount=0; let confCount=0;
 let cash=0, jazz=0, bank=0;
 let byTable={};
 all.forEach(o=>{
-let finalTotal=getOrderTotal(o);
-totalPay+=finalTotal;
+let b=calcBill(o);
+totalPay+=b.grand; totalTaxAll+=b.tax;
 if(o.status=='DELIVERED') delCount++;
 if(o.status=='PENDING') pendCount++;
 if(o.status=='CONFIRMED') confCount++;
@@ -180,10 +189,11 @@ if(o.pay=='JazzCash') jazz++;
 if(o.pay=='Bank') bank++;
 if(!byTable[o.table]) byTable[o.table]={count:0, total:0};
 byTable[o.table].count++;
-byTable[o.table].total+=finalTotal;
+byTable[o.table].total+=b.grand;
 });
 document.getElementById('totalOrders').innerText=all.length;
 document.getElementById('totalPayment').innerText='Rs '+totalPay;
+document.getElementById('totalTax').innerText='Rs '+totalTaxAll;
 document.getElementById('totalDelivered').innerText=delCount;
 document.getElementById('totalPending').innerText=pendCount;
 document.getElementById('totalConfirmed').innerText=confCount;
@@ -202,10 +212,11 @@ if(all.length==0){document.getElementById('orderList').innerHTML='No Orders.';re
 let h='';
 all.slice().reverse().forEach(o=>{
 let list=parseItems(o.items);
-let rows=''; let sn=1; let calcTotal=0;
+let rows=''; let sn=1;
+let b=calcBill(o);
 list.forEach(it=>{
 let p=getPrice(it.name);
-let line=p*it.qty; calcTotal+=line;
+let line=p*it.qty;
 rows+=`<tr><td>${sn++}</td><td>${it.name}</td><td>${it.qty}</td><td>Rs ${line}</td></tr>`;
 });
 let btns='';
@@ -218,7 +229,8 @@ if(o.feedback || o.rating){ fb=`<div style="font-size:13px;margin-top:6px;backgr
 h+=`<div class="bill">
 <h3>KORA 🍔</h3><div class="center">BILL<br>Order ID: ${o.id}<br>Table: ${o.table}<br>Date: ${getOrderDate(o)}<br>Time: ${o.time}</div>
 <table><tr><th>S.No</th><th>Item</th><th>Qty</th><th>Price</th></tr>${rows}</table>
-<div class="tot">Total: Rs ${calcTotal>0?calcTotal:o.total}</div>
+<div style="text-align:right;font-size:13px">Subtotal: Rs ${b.subtotal}<br>Sales Tax (${b.taxRate}% - ${o.pay}): Rs ${b.tax}</div>
+<div class="tot">Total: Rs ${b.grand}</div>
 <div style="font-size:13px;margin-top:8px">Payment: ${o.pay}<br>Sender: ${o.sender}<br>Status: ${o.status}</div>
 ${fb}
 <div style="margin-top:10px">${btns}${delBtn}</div>
@@ -237,9 +249,10 @@ let d=getOrderDate(o);
 let t=getOrderTotal(o);
 allTotal+=t;
 if(d==today) todayTotal+=t;
-if(!byDay[d]) byDay[d]={count:0,total:0,delivered:0,pending:0};
+if(!byDay[d]) byDay[d]={count:0,total:0,delivered:0,pending:0,tax:0};
 byDay[d].count++;
 byDay[d].total+=t;
+byDay[d].tax+=calcBill(o).tax;
 if(o.status=='DELIVERED') byDay[d].delivered++;
 else byDay[d].pending++;
 });
@@ -258,6 +271,7 @@ h+=`<div class="dayBox">
 <span>Delivered: <b style="color:#25D366">${day.delivered}</b></span>
 <span>Pending: <b style="color:#ff9800">${day.pending}</b></span>
 </div>
+<div style="font-size:13px;margin-top:4px">Tax Collected: Rs ${day.tax}</div>
 <div style="text-align:right;margin-top:8px;font-size:18px;font-weight:bold;color:#ffd700">Total: Rs ${day.total}</div>
 </div>`;
 });
