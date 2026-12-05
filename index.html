@@ -80,7 +80,7 @@ document.getElementById('senderNum').style.display='block';
 }
 }
 let items=JSON.parse(localStorage.getItem('kora_menu')||'[]');
-if(items.length==0){items=[{cat:'Pizza',name:'Chicken Tikka Pizza',price:999,desc:'Cheesy',soldOut:false},{cat:'Burger',name:'Zinger Burger',price:450,desc:'Crispy',soldOut:false}]}
+if(items.length==0){items=[{cat:'Pizza',name:'Chicken Tikka Pizza',price:999,desc:'Cheesy',notAvailable:false},{cat:'Burger',name:'Zinger Burger',price:450,desc:'Crispy',notAvailable:false}]}
 let cart={};
 function showMenu(){
 let cats=[...new Set(items.map(i=>i.cat))];
@@ -89,15 +89,15 @@ cats.forEach(c=>{
 h+=`<h2 class="cat">${c}</h2>`;
 items.forEach((it,idx)=>{
 if(it.cat==c){
-let sold=it.soldOut||false;
-if(sold){ h+=`<div class="card sold"><div><b>${it.name}</b><br>Rs ${it.price}<br><small>${it.desc||''}</small></div><span class="soldTag">SOLD OUT</span></div>` }
+let notAv=it.notAvailable||it.soldOut||false;
+if(notAv){ h+=`<div class="card sold"><div><b>${it.name}</b><br>Rs ${it.price}<br><small>${it.desc||''}</small></div><span class="soldTag">NOT AVAILABLE</span></div>` }
 else { h+=`<div class="card"><div><b>${it.name}</b><br>Rs ${it.price}<br><small>${it.desc||''}</small></div><button onclick="add(${idx})">ADD +</button></div>` }
 }
 })
 });
 document.getElementById('menu').innerHTML=h;
 }
-function add(i){ if(items[i].soldOut) return; cart[i]=(cart[i]||0)+1;showCart(); }
+function add(i){ if(items[i].notAvailable||items[i].soldOut) return; cart[i]=(cart[i]||0)+1;showCart(); }
 function showCart(){
 let h='';let total=0;
 for(let i in cart){let it=items[i];let q=cart[i];total+=it.price*q;h+=`${q}x ${it.name} - Rs ${it.price*q} <button onclick="minus(${i})">-</button><br>`}
