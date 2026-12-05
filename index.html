@@ -10,7 +10,6 @@ body{background:#111;color:#fff;font-family:sans-serif;padding:12px;margin:0}
 .card{background:#222;padding:12px;border-radius:10px;margin:8px 0;display:flex;justify-content:space-between;align-items:center}
 .card.sold{background:#333;opacity:0.6}
 button{background:#d4a017;border:none;padding:9px 14px;border-radius:8px;font-weight:bold}
-button:disabled{background:#555;color:#aaa}
 .cart{background:#222;padding:14px;border-radius:10px;margin-top:20px;position:sticky;bottom:10px}
 input{width:100%;padding:10px;border-radius:8px;border:none;margin:6px 0;font-size:15px;box-sizing:border-box}
 .paybox{background:#333;padding:12px;border-radius:8px;margin-top:10px}
@@ -30,28 +29,28 @@ input{width:100%;padding:10px;border-radius:8px;border:none;margin:6px 0;font-si
 <div id="cart"></div>
 <p><b>Total: Rs <span id="total">0</span></b></p>
 <div class="paybox">
-<b>Payment:</b>
+<b>Payment</b>
 <div class="paybtns">
 <button id="btnCash" class="active" onclick="setPay('Cash')">💵 Cash</button>
-<button id="btnJazz" onclick="setPay('JazzCash')">📱 Online - JazzCash</button>
+<button id="btnJazz" onclick="setPay('JazzCash')">📱 JazzCash</button>
 </div>
 <div id="payInfo"></div>
-<input id="senderNum" placeholder="Jis number se payment ki hai wo likhein - 03xx-xxxxxxx" style="display:none">
-<input id="custNum" placeholder="Apna WhatsApp Number likhein - 03xx-xxxxxxx">
+<input id="senderNum" placeholder="Sender No" style="display:none">
+<input id="custNum" placeholder="WhatsApp No">
 </div>
-<button style="width:100%;padding:14px;font-size:16px;margin-top:10px" onclick="sendOrder()">Order Karein ✅</button>
+<button style="width:100%;padding:14px;font-size:16px;margin-top:10px" onclick="sendOrder()">Order Now ✅</button>
 </div>
 
 <div id="statusBox">
-<h1 id="statusTitle" style="color:#ffd700">⏳ Order PENDING Hai</h1>
-<p id="statusText">Admin payment check kar raha hai.<br>Please wait...</p>
+<h1 id="statusTitle" style="color:#ffd700">PENDING</h1>
+<p id="statusText">Please Wait...</p>
 <div id="timerBox" style="display:none;background:#222;padding:15px;border-radius:10px;margin:15px 0">
-<b>✅ Order Confirm Ho Gaya Hai!</b><br>
+<b>✅ CONFIRMED</b><br>
 <div style="font-size:42px;color:#ffd700;font-weight:bold">10 - 15 Min</div>
-<p>Apka order ban raha hai.</p>
+<p>Order Making...</p>
 </div>
 <div id="deliveredBox" style="display:none;background:#222;padding:15px;border-radius:10px;margin:15px 0">
-<b style="color:#2196F3;font-size:22px">🛵 Order Delivered Ho Gaya Hai!</b><br><p>Apka order ap tak pohanch gaya hai. Enjoy karein!</p>
+<b style="color:#2196F3;font-size:22px">🛵 DELIVERED</b><br><p>Enjoy!</p>
 </div>
 <p id="orderIdShow" style="color:#aaa;font-size:13px"></p>
 <button style="width:100%;padding:14px" onclick="document.getElementById('statusBox').style.display='none'">Back to Menu</button>
@@ -72,10 +71,10 @@ document.getElementById('btnCash').className=m=='Cash'?'active':'';
 document.getElementById('btnJazz').className=m=='JazzCash'?'active':'';
 let total=document.getElementById('total').innerText;
 if(m=='Cash'){
-document.getElementById('payInfo').innerHTML='<div class="accbox">💵 <b>Cash - Take the money from the table</b></div>';
+document.getElementById('payInfo').innerHTML='<div class="accbox">💵 <b>Cash - Pay on Table</b></div>';
 document.getElementById('senderNum').style.display='none';
 }else{
-document.getElementById('payInfo').innerHTML='<div class="accbox">📱 <b>JazzCash Account Number:</b><br><span style="font-size:22px;color:#ffd700;font-weight:bold">'+PAY_NUMBER+'</span><br><small>Rs '+total+' is account pe bhejein</small></div>';
+document.getElementById('payInfo').innerHTML='<div class="accbox">📱 <b>JazzCash Account No:</b><br><span style="font-size:22px;color:#ffd700;font-weight:bold">'+PAY_NUMBER+'</span><br><small>Send Rs '+total+'</small></div>';
 document.getElementById('senderNum').style.display='block';
 }
 }
@@ -101,7 +100,7 @@ function add(i){ if(items[i].notAvailable||items[i].soldOut) return; cart[i]=(ca
 function showCart(){
 let h='';let total=0;
 for(let i in cart){let it=items[i];let q=cart[i];total+=it.price*q;h+=`${q}x ${it.name} - Rs ${it.price*q} <button onclick="minus(${i})">-</button><br>`}
-document.getElementById('cart').innerHTML=h||'Kuch add nahi kiya';
+document.getElementById('cart').innerHTML=h||'Nothing Added';
 document.getElementById('total').innerText=total;setPay(payMethod);
 }
 function minus(i){cart[i]--;if(cart[i]<=0)delete cart[i];showCart();}
@@ -109,33 +108,33 @@ function minus(i){cart[i]--;if(cart[i]<=0)delete cart[i];showCart();}
 function sendOrder(){
 let total=0;let itemsText="";
 for(let i in cart){let it=items[i];let q=cart[i];total+=it.price*q;itemsText+=`${q}x ${it.name}, `}
-if(total==0){alert('Pehle kuch ADD karein');return;}
-let sender=document.getElementById('senderNum').value||'Nahi diya';
+if(total==0){alert('Add Something First');return;}
+let sender=document.getElementById('senderNum').value||'-';
 let custNum=document.getElementById('custNum').value||'';
-if(custNum==''){alert('Apna WhatsApp Number likhein taake confirm ka msg aa sake');return;}
+if(custNum==''){alert('Enter WhatsApp No');return;}
 let order={id:orderId,table:table,total:total,pay:payMethod,sender:sender,custNum:custNum,items:itemsText,status:'PENDING',time:new Date().toLocaleTimeString()};
 localStorage.setItem('order_'+orderId, JSON.stringify(order));
 let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
 all.push(order); localStorage.setItem('kora_all_orders', JSON.stringify(all));
 let site=location.origin+location.pathname.replace('index.html','');
 let adminLink=site+'admin.html?order='+orderId;
-let msg=`*NEW ORDER - ${orderId}*%0A*Table:* ${table}%0A*Items:* ${itemsText}%0A*Total: Rs ${total}*%0A*Payment:* ${payMethod}%0A*Sender Number:* ${sender}%0A*Customer WhatsApp:* ${custNum}%0A*Status:* PENDING - Admin Check Kar Raha Hai%0A%0A*Admin Confirm Karne Ke Liye Link Kholein:*%0A${adminLink}`;
+let msg=`*NEW ORDER - ${orderId}*%0A*Table:* ${table}%0A*Items:* ${itemsText}%0A*Total: Rs ${total}*%0A*Payment:* ${payMethod}%0A*Sender No:* ${sender}%0A*WhatsApp No:* ${custNum}%0A*Status:* PENDING%0A%0A*Admin Link:*%0A${adminLink}`;
 document.getElementById('orderIdShow').innerText='Order ID: '+orderId;
 document.getElementById('statusBox').style.display='block';
-document.getElementById('statusTitle').innerText='Order PENDING Hai';
-document.getElementById('statusText').innerText='Admin payment check kar raha hai. Please wait...';
+document.getElementById('statusTitle').innerText='PENDING';
+document.getElementById('statusText').innerText='Please Wait...';
 document.getElementById('timerBox').style.display='none';
 document.getElementById('deliveredBox').style.display='none';
 let check=setInterval(()=>{
 let o=JSON.parse(localStorage.getItem('order_'+orderId)||'{}');
 if(o.status=='CONFIRMED'){
-document.getElementById('statusTitle').innerText='Order CONFIRM Ho Gaya Hai!';
-document.getElementById('statusText').innerText='Admin ne Bill Paid check karke confirm kar diya hai.';
+document.getElementById('statusTitle').innerText='✅ CONFIRMED';
+document.getElementById('statusText').innerText='Order Making...';
 document.getElementById('timerBox').style.display='block';
 }
 if(o.status=='DELIVERED'){
-document.getElementById('statusTitle').innerText='Order Delivered Ho Gaya Hai!';
-document.getElementById('statusText').innerText='Apka order ap tak pohanch gaya hai.';
+document.getElementById('statusTitle').innerText='🛵 DELIVERED';
+document.getElementById('statusText').innerText='Enjoy!';
 document.getElementById('timerBox').style.display='none';
 document.getElementById('deliveredBox').style.display='block';
 clearInterval(check);
