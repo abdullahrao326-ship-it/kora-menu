@@ -17,6 +17,8 @@ select,input{width:100%;padding:10px;border-radius:8px;border:none;margin:6px 0;
 .paybtns button.active{background:#d4a017;color:#000}
 .copybtn{background:#fff;color:#000;padding:6px 10px;font-size:12px}
 .accbox{background:#111;padding:10px;border-radius:8px;text-align:center;margin-top:6px;border:1px dashed #d4a017}
+#pending{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:#111;z-index:99;padding:20px;text-align:center}
+.timer{font-size:42px;color:#ffd700;font-weight:bold}
 </style>
 </head>
 <body>
@@ -30,18 +32,27 @@ select,input{width:100%;padding:10px;border-radius:8px;border:none;margin:6px 0;
 <b>Payment Kaise Karenge?</b>
 <div class="paybtns">
 <button id="btnCash" class="active" onclick="setPay('Cash')">💵 Cash</button>
-<button id="btnJazz" onclick="setPay('JazzCash')">📱 JazzCash</button>
+<button id="btnJazz" onclick="setPay('JazzCash')">📱 Online - JazzCash</button>
 </div>
 <div id="payInfo"></div>
-<b style="display:block;margin-top:10px">Payment Ki Hai Ya Nahi?</b>
-<select id="payStatus">
-<option value="❌ UNPAID - Abhi Nahi Ki">❌ Abhi Payment Nahi Ki</option>
-<option value="✅ PAID">✅ Maine Payment Kar Di Hai</option>
-</select>
-<input id="senderNum" placeholder="Jis number se payment ki hai wo likhein - 03xx-xxxxxxx">
+<input id="senderNum" placeholder="Jis number se payment ki hai wo likhein - 03xx-xxxxxxx" style="display:none">
 </div>
 <button style="width:100%;padding:14px;font-size:16px;margin-top:10px" onclick="sendOrder()">Order on WhatsApp ✅</button>
 </div>
+
+<div id="pending">
+<h1 style="color:#ffd700">⏳ Order PENDING</h1>
+<p>Apka order mil gaya hai.<br>Admin ke <b>Bill Paid / Confirm</b> karne tak order pending rahega.</p>
+<div style="background:#222;padding:15px;border-radius:10px;margin:15px 0">
+<b>Estimated Time After Confirm:</b><br>
+<div class="timer">15 - 30 Min</div>
+<p>⏰ Please wait, admin confirm karega to apka order ban'na shuru hoga.</p>
+</div>
+<p id="pendingDetail" style="font-size:13px;color:#aaa"></p>
+<button style="width:100%;padding:14px" onclick="document.getElementById('pending').style.display='none'">Back to Menu</button>
+<button style="width:100%;padding:14px;background:#25D366;margin-top:10px" onclick="sendOrderAgain()">WhatsApp pe Dobara Check Karein</button>
+</div>
+
 <script>
 let WHATSAPP_NUMBER="923122184031";
 let PAY_NUMBER="03122184031";
@@ -55,10 +66,10 @@ document.getElementById('btnCash').className=m=='Cash'?'active':'';
 document.getElementById('btnJazz').className=m=='JazzCash'?'active':'';
 let total=document.getElementById('total').innerText;
 if(m=='Cash'){
-document.getElementById('payInfo').innerHTML='<div class="accbox">💵 <b>Cash - Take the money from the table</b><br><small>Order ke baad waiter table se cash le lega.</small></div>';
+document.getElementById('payInfo').innerHTML='<div class="accbox">💵 <b>Cash - Take the money from the table</b><br><small>Waiter table se cash le lega, Admin confirm karega.</small></div>';
 document.getElementById('senderNum').style.display='none';
 }else{
-document.getElementById('payInfo').innerHTML='<div class="accbox">📱 <b>JazzCash Account Number:</b><br><span style="font-size:22px;color:#ffd700;font-weight:bold">'+PAY_NUMBER+'</span><br><button class="copybtn" onclick="copyNum()">Copy Account Number</button><br><small>Rs '+total+' is account pe bhejein</small></div>';
+document.getElementById('payInfo').innerHTML='<div class="accbox">📱 <b>Online - JazzCash Account Number:</b><br><span style="font-size:22px;color:#ffd700;font-weight:bold">'+PAY_NUMBER+'</span><br><button class="copybtn" onclick="copyNum()">Copy Account Number</button><br><small>Rs '+total+' is account pe bhejein, Admin Bill Paid check karke confirm karega.</small></div>';
 document.getElementById('senderNum').style.display='block';
 }
 }
@@ -85,19 +96,23 @@ document.getElementById('cart').innerHTML=h||'Kuch add nahi kiya';
 document.getElementById('total').innerText=total;setPay(payMethod);
 }
 function minus(i){cart[i]--;if(cart[i]<=0)delete cart[i];showCart();}
+let lastMsg="";
 function sendOrder(){
 let total=0;let msg=`*NEW ORDER - KORA*%0A*Table:* ${table}%0A----------------%0A`;
 for(let i in cart){let it=items[i];let q=cart[i];total+=it.price*q;msg+=`${q}x ${it.name} - Rs ${it.price*q}%0A`}
 if(total==0){alert('Pehle kuch ADD karein');return;}
-let ps=document.getElementById('payStatus').value;
 let sender=document.getElementById('senderNum').value||'Nahi diya';
 if(payMethod=='Cash'){
-msg+=`----------------%0A*Total: Rs ${total}*%0A*Payment:* Cash - Take the money from the table`;
+msg+=`----------------%0A*Total: Rs ${total}*%0A*Payment:* Cash - Take the money from the table%0A*Status:* ⏳ PENDING - Admin Confirm Karega%0A*Time After Confirm:* 15-30 Min`;
 }else{
-msg+=`----------------%0A*Total: Rs ${total}*%0A*Payment:* JazzCash%0A*Our Account:* ${PAY_NUMBER}%0A*Status:* ${ps}%0A*Sender Number:* ${sender}`;
+msg+=`----------------%0A*Total: Rs ${total}*%0A*Payment:* Online - JazzCash%0A*Our Account:* ${PAY_NUMBER}%0A*Sender Number:* ${sender}%0A*Status:* ⏳ PENDING - Admin Bill Paid Check Karega%0A*Time After Confirm:* 15-30 Min`;
 }
+lastMsg=msg;
+document.getElementById('pendingDetail').innerHTML='Table: '+table+' | Total: Rs '+total+' | Payment: '+payMethod;
+document.getElementById('pending').style.display='block';
 window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`,'_blank');
 }
+function sendOrderAgain(){window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${lastMsg}`,'_blank');}
 showMenu();showCart();
 </script>
 </body>
