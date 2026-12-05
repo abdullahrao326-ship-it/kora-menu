@@ -7,7 +7,7 @@ body{background:#111;color:#fff;font-family:sans-serif;padding:12px;margin:0}
 .tabs{display:flex;gap:8px;margin:14px 0}
 .tabs button{flex:1;padding:13px;border-radius:10px;font-size:15px;font-weight:bold;background:#333;color:#fff;border:none}
 .tabs button.active{background:#d4a017;color:#000}
-input,select{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;font-size:15px;box-sizing:border-box}
+input{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;font-size:15px;box-sizing:border-box}
 .card{background:#222;padding:14px;border-radius:10px;margin:10px 0}
 .btn{width:100%;padding:13px;border:none;border-radius:8px;font-weight:bold;font-size:15px;background:#d4a017;margin-top:6px}
 .btnGreen{background:#25D366}
@@ -28,12 +28,12 @@ input,select{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;
 </div>
 
 <div id="menuTab">
-<h3>Naya Item Add Karein</h3>
+<h3>Add Item</h3>
 <div class="card">
-<input id="cat" placeholder="Category - Pizza / Burger / Shawarma">
-<input id="name" placeholder="Item Ka Naam - Zinger Burger">
-<input id="price" type="number" placeholder="Price - 450">
-<input id="desc" placeholder="Description - Crispy, Cheesy">
+<input id="cat" placeholder="Category">
+<input id="name" placeholder="Item Name">
+<input id="price" type="number" placeholder="Price">
+<input id="desc" placeholder="Description">
 <button class="btn" onclick="addItem()">+ ADD ITEM</button>
 </div>
 <h3>Menu List</h3>
@@ -42,10 +42,9 @@ input,select{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;
 
 <div id="ordersTab" style="display:none">
 <h3>Orders</h3>
-<p>Payment check karke Confirm dabayein. Order pohanch jaye to Delivered dabayein.</p>
 <div id="orderList"></div>
-<button class="btn btnGrey" onclick="loadOrders()">🔄 Refresh Orders</button>
-<button class="btn btnRed" onclick="deleteAllOrders()">🗑️ Saare Orders Delete Karo</button>
+<button class="btn btnGrey" onclick="loadOrders()">🔄 Refresh</button>
+<button class="btn btnRed" onclick="deleteAllOrders()">🗑️ Delete All Orders</button>
 </div>
 
 <script>
@@ -63,20 +62,20 @@ let cat=document.getElementById('cat').value.trim();
 let name=document.getElementById('name').value.trim();
 let price=parseInt(document.getElementById('price').value);
 let desc=document.getElementById('desc').value.trim();
-if(!cat||!name||!price){alert('Category, Naam aur Price likhein');return;}
+if(!cat||!name||!price){alert('Enter Category, Name, Price');return;}
 items.push({cat:cat,name:name,price:price,desc:desc,notAvailable:false});
 saveMenu();
 document.getElementById('name').value='';document.getElementById('price').value='';document.getElementById('desc').value='';
-alert('Item Add Ho Gaya!');
+alert('Item Added!');
 }
-function delItem(i){ if(confirm('Ye item delete karna hai?')){ items.splice(i,1); saveMenu(); } }
+function delItem(i){ if(confirm('Delete This Item?')){ items.splice(i,1); saveMenu(); } }
 function toggleAvailable(i){ items[i].notAvailable=!items[i].notAvailable; saveMenu(); }
 function showMenu(){
 let h='';
-if(items.length==0) h='Koi item nahi hai.';
+if(items.length==0) h='No Items.';
 items.forEach((it,i)=>{
 let notAv=it.notAvailable||it.soldOut||false;
-h+=`<div class="card ${notAv?'off':''}"><b>${it.name}</b> - Rs ${it.price} ${notAv?'<span style="color:#ff4444"> [NOT AVAILABLE]</span>':'<span style="color:#25D366"> [AVAILABLE]</span>'}<br><small>${it.cat} | ${it.desc||''}</small><br><br><button class="btn ${notAv?'btnGreen':'btnOrange'}" onclick="toggleAvailable(${i})">${notAv?'✅ AVAILABLE Karo':'⛔ NOT AVAILABLE Karo'}</button><button class="btn btnRed" onclick="delItem(${i})">DELETE</button></div>`;
+h+=`<div class="card ${notAv?'off':''}"><b>${it.name}</b> - Rs ${it.price} ${notAv?'<span style="color:#ff4444"> [NOT AVAILABLE]</span>':'<span style="color:#25D366"> [AVAILABLE]</span>'}<br><small>${it.cat} | ${it.desc||''}</small><br><br><button class="btn ${notAv?'btnGreen':'btnOrange'}" onclick="toggleAvailable(${i})">${notAv?'✅ AVAILABLE':'⛔ NOT AVAILABLE'}</button><button class="btn btnRed" onclick="delItem(${i})">DELETE</button></div>`;
 });
 document.getElementById('menuList').innerHTML=h;
 }
@@ -84,14 +83,14 @@ function loadOrders(){
 let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
 let pending=all.filter(o=>o.status=='PENDING' || o.status=='CONFIRMED');
 document.getElementById('orderCount').innerText=pending.length>0?'('+pending.length+')':'';
-if(all.length==0){document.getElementById('orderList').innerHTML='Koi order nahi hai.';return;}
+if(all.length==0){document.getElementById('orderList').innerHTML='No Orders.';return;}
 let h='';
 all.slice().reverse().forEach(o=>{
 let btns='';
-if(o.status=='PENDING'){ btns=`<button class="btn btnGreen" onclick="confirmOrder('${o.id}')">✅ Bill Paid - CONFIRM KARO (10-15 Min)</button>`; }
-else if(o.status=='CONFIRMED'){ btns=`<b style="color:#25D366">✅ CONFIRMED - Ban Raha Hai</b><br><button class="btn btnBlue" onclick="deliveredOrder('${o.id}')">🛵 DELIVERED KARO - Customer Tak Pohanch Gaya</button>`; }
-else if(o.status=='DELIVERED'){ btns=`<b style="color:#2196F3">🛵 DELIVERED - Customer Tak Pohanch Gaya</b>`; }
-h+=`<div class="ord"><b>${o.id}</b> - <span class="pend">${o.status}</span><br>Table: ${o.table}<br>Items: ${o.items}<br><b>Total: Rs ${o.total}</b><br>Payment: ${o.pay}<br>Sender: ${o.sender}<br>Customer WhatsApp: ${o.custNum}<br>Time: ${o.time}<br><br>${btns}<br><button class="btn btnRed" onclick="deleteOrder('${o.id}')">🗑️ Is Order Ko Delete Karo</button></div>`;
+if(o.status=='PENDING'){ btns=`<button class="btn btnGreen" onclick="confirmOrder('${o.id}')">✅ CONFIRM - 10-15 Min</button>`; }
+else if(o.status=='CONFIRMED'){ btns=`<b style="color:#25D366">✅ CONFIRMED</b><br><button class="btn btnBlue" onclick="deliveredOrder('${o.id}')">🛵 DELIVERED</button>`; }
+else if(o.status=='DELIVERED'){ btns=`<b style="color:#2196F3">🛵 DELIVERED</b>`; }
+h+=`<div class="ord"><b>${o.id}</b> - <span class="pend">${o.status}</span><br>Table: ${o.table}<br>Items: ${o.items}<br><b>Total: Rs ${o.total}</b><br>Payment: ${o.pay}<br>Sender: ${o.sender}<br>WhatsApp: ${o.custNum}<br>Time: ${o.time}<br><br>${btns}<br><button class="btn btnRed" onclick="deleteOrder('${o.id}')">🗑️ Delete Order</button></div>`;
 });
 document.getElementById('orderList').innerHTML=h;
 }
@@ -104,9 +103,9 @@ localStorage.setItem('order_'+id, JSON.stringify(o));
 all=all.map(x=>x.id==id?o:x); localStorage.setItem('kora_all_orders', JSON.stringify(all));
 let num=(o.custNum||'').replace(/\D/g,'');
 if(num.startsWith('0')){ num='92'+num.slice(1); }
-let cmsg=`*KORA - ORDER CONFIRMED ✅*%0A%0A*Order ID:* ${o.id}%0A*Table:* ${o.table}%0A*Total: Rs ${o.total}*%0A%0A✅ Admin ne Bill Paid check karke Confirm kar diya hai.%0A⏰ *10-15 Min me ready ho jayega.*%0A%0AWaiting khatam, apka order ban raha hai. Shukriya! 🍔`;
+let cmsg=`*KORA - ORDER CONFIRMED ✅*%0A%0A*Order ID:* ${o.id}%0A*Table:* ${o.table}%0A*Total: Rs ${o.total}*%0A%0A✅ Confirmed.%0A⏰ *Ready in 10-15 Min.*%0A%0AThanks! 🍔`;
 if(num){ window.open(`https://wa.me/${num}?text=${cmsg}`,'_blank'); }
-alert('Order Confirm Ho Gaya!');
+alert('Order Confirmed!');
 loadOrders();
 }
 function deliveredOrder(id){
@@ -118,13 +117,13 @@ localStorage.setItem('order_'+id, JSON.stringify(o));
 all=all.map(x=>x.id==id?o:x); localStorage.setItem('kora_all_orders', JSON.stringify(all));
 let num=(o.custNum||'').replace(/\D/g,'');
 if(num.startsWith('0')){ num='92'+num.slice(1); }
-let cmsg=`*KORA - ORDER DELIVERED 🛵✅*%0A%0A*Order ID:* ${o.id}%0A*Table:* ${o.table}%0A*Total: Rs ${o.total}*%0A%0A🛵 Apka order ap tak pohanch gaya hai.%0AEnjoy karein! Shukriya! 🍔`;
+let cmsg=`*KORA - ORDER DELIVERED 🛵✅*%0A%0A*Order ID:* ${o.id}%0A*Table:* ${o.table}%0A*Total: Rs ${o.total}*%0A%0A🛵 Order Delivered. Enjoy! 🍔`;
 if(num){ window.open(`https://wa.me/${num}?text=${cmsg}`,'_blank'); }
-alert('Order Delivered Ho Gaya! Customer ko msg chala gaya.');
+alert('Order Delivered!');
 loadOrders();
 }
 function deleteOrder(id){
-if(!confirm('Ye order delete karna hai?')) return;
+if(!confirm('Delete This Order?')) return;
 let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
 all=all.filter(x=>x.id!=id);
 localStorage.setItem('kora_all_orders', JSON.stringify(all));
@@ -132,7 +131,7 @@ localStorage.removeItem('order_'+id);
 loadOrders();
 }
 function deleteAllOrders(){
-if(!confirm('Saare orders delete karne hain?')) return;
+if(!confirm('Delete All Orders?')) return;
 localStorage.removeItem('kora_all_orders');
 loadOrders();
 }
