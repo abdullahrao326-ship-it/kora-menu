@@ -15,8 +15,13 @@ input{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;font-si
 .btnRed{background:#ff4444;color:#fff}
 .btnGrey{background:#555;color:#fff}
 .btnOrange{background:#ff9800;color:#000}
-.ord{background:#222;padding:14px;border-radius:10px;margin:10px 0}
-.pend{color:#ffd700}
+.bill{background:#fff;color:#000;padding:14px;border-radius:10px;margin:12px 0;font-family:monospace}
+.bill h3{text-align:center;margin:0 0 5px 0}
+.bill .center{text-align:center;font-size:12px}
+.bill table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+.bill th{border-bottom:1px dashed #000;text-align:left;padding:4px 2px}
+.bill td{padding:4px 2px;border-bottom:1px dotted #ccc}
+.bill .tot{font-weight:bold;font-size:16px;text-align:right}
 .off{opacity:0.6}
 </style>
 </head>
@@ -26,7 +31,6 @@ input{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;font-si
 <button id="tabMenuBtn" class="active" onclick="showTab('menu')">📋 Menu</button>
 <button id="tabOrderBtn" onclick="showTab('orders')">🧾 Orders <span id="orderCount"></span></button>
 </div>
-
 <div id="menuTab">
 <h3>Add Item</h3>
 <div class="card">
@@ -39,14 +43,12 @@ input{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;font-si
 <h3>Menu List</h3>
 <div id="menuList"></div>
 </div>
-
 <div id="ordersTab" style="display:none">
-<h3>Orders</h3>
+<h3>Orders - Bill Wise</h3>
 <div id="orderList"></div>
 <button class="btn btnGrey" onclick="loadOrders()">🔄 Refresh</button>
 <button class="btn btnRed" onclick="deleteAllOrders()">🗑️ Delete All Orders</button>
 </div>
-
 <script>
 let items=JSON.parse(localStorage.getItem('kora_menu')||'[]');
 function showTab(t){
@@ -79,6 +81,22 @@ h+=`<div class="card ${notAv?'off':''}"><b>${it.name}</b> - Rs ${it.price} ${not
 });
 document.getElementById('menuList').innerHTML=h;
 }
+function parseItems(itemsText){
+let map={};
+if(!itemsText) return [];
+itemsText.split(',').forEach(part=>{
+part=part.trim(); if(!part) return;
+let m=part.match(/^(\d+)x\s+(.+)$/);
+if(m){ let qty=parseInt(m[1]); let name=m[2].trim();
+if(map[name]) map[name].qty+=qty; else map[name]={name:name,qty:qty};
+}
+});
+return Object.values(map);
+}
+function getPrice(name){
+let f=items.find(i=>i.name.toLowerCase()==name.toLowerCase());
+return f?f.price:0;
+}
 function loadOrders(){
 let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
 let pending=all.filter(o=>o.status=='PENDING' || o.status=='CONFIRMED');
@@ -86,44 +104,49 @@ document.getElementById('orderCount').innerText=pending.length>0?'('+pending.len
 if(all.length==0){document.getElementById('orderList').innerHTML='No Orders.';return;}
 let h='';
 all.slice().reverse().forEach(o=>{
+let list=parseItems(o.items);
+let rows=''; let sn=1; let calcTotal=0;
+list.forEach(it=>{
+let p=getPrice(it.name);
+let line=p*it.qty; calcTotal+=line;
+rows+=`<tr><td>${sn++}</td><td>${it.name}</td><td>${it.qty}</td><td>Rs ${line}</td></tr>`;
+});
 let btns='';
 if(o.status=='PENDING'){ btns=`<button class="btn btnGreen" onclick="confirmOrder('${o.id}')">✅ CONFIRM - 10-15 Min</button>`; }
 else if(o.status=='CONFIRMED'){ btns=`<b style="color:#25D366">✅ CONFIRMED</b><br><button class="btn btnBlue" onclick="deliveredOrder('${o.id}')">🛵 DELIVERED</button>`; }
 else if(o.status=='DELIVERED'){ btns=`<b style="color:#2196F3">🛵 DELIVERED</b>`; }
-h+=`<div class="ord"><b>${o.id}</b> - <span class="pend">${o.status}</span><br>Table: ${o.table}<br>Items: ${o.items}<br><b>Total: Rs ${o.total}</b><br>Payment: ${o.pay}<br>Sender: ${o.sender}<br>WhatsApp: ${o.custNum}<br>Time: ${o.time}<br><br>${btns}<br><button class="btn btnRed" onclick="deleteOrder('${o.id}')">🗑️ Delete Order</button></div>`;
+h+=`<div class="bill">
+<h3>KORA 🍔</h3><div class="center">BILL<br>Order ID: ${o.id}<br>Table: ${o.table}<br>Time: ${o.time}</div>
+<table><tr><th>S.No</th><th>Item</th><th>Qty</th><th>Price</th></tr>${rows}</table>
+<div class="tot">Total: Rs ${calcTotal>0?calcTotal:o.total}</div>
+<div style="font-size:13px;margin-top:8px">Payment: ${o.pay}<br>Sender: ${o.sender}<br>Status: ${o.status}</div>
+<div style="margin-top:10px">${btns}<button class="btn btnRed" onclick="deleteOrder('${o.id}')">🗑️ Delete This Bill</button></div>
+</div>`;
 });
 document.getElementById('orderList').innerHTML=h;
 }
 function confirmOrder(id){
 let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
 let o=all.find(x=>x.id==id);
-if(!o){ o=JSON.parse(localStorage.getItem('order_'+id)||'{}'); }
+if(!o) return;
 o.status='CONFIRMED';
 localStorage.setItem('order_'+id, JSON.stringify(o));
 all=all.map(x=>x.id==id?o:x); localStorage.setItem('kora_all_orders', JSON.stringify(all));
-let num=(o.custNum||'').replace(/\D/g,'');
-if(num.startsWith('0')){ num='92'+num.slice(1); }
-let cmsg=`*KORA - ORDER CONFIRMED ✅*%0A%0A*Order ID:* ${o.id}%0A*Table:* ${o.table}%0A*Total: Rs ${o.total}*%0A%0A✅ Confirmed.%0A⏰ *Ready in 10-15 Min.*%0A%0AThanks! 🍔`;
-if(num){ window.open(`https://wa.me/${num}?text=${cmsg}`,'_blank'); }
-alert('Order Confirmed!');
+alert('Bill Confirmed!');
 loadOrders();
 }
 function deliveredOrder(id){
 let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
 let o=all.find(x=>x.id==id);
-if(!o){ o=JSON.parse(localStorage.getItem('order_'+id)||'{}'); }
+if(!o) return;
 o.status='DELIVERED';
 localStorage.setItem('order_'+id, JSON.stringify(o));
 all=all.map(x=>x.id==id?o:x); localStorage.setItem('kora_all_orders', JSON.stringify(all));
-let num=(o.custNum||'').replace(/\D/g,'');
-if(num.startsWith('0')){ num='92'+num.slice(1); }
-let cmsg=`*KORA - ORDER DELIVERED 🛵✅*%0A%0A*Order ID:* ${o.id}%0A*Table:* ${o.table}%0A*Total: Rs ${o.total}*%0A%0A🛵 Order Delivered. Enjoy! 🍔`;
-if(num){ window.open(`https://wa.me/${num}?text=${cmsg}`,'_blank'); }
-alert('Order Delivered!');
+alert('Bill Delivered!');
 loadOrders();
 }
 function deleteOrder(id){
-if(!confirm('Delete This Order?')) return;
+if(!confirm('Delete This Bill?')) return;
 let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
 all=all.filter(x=>x.id!=id);
 localStorage.setItem('kora_all_orders', JSON.stringify(all));
