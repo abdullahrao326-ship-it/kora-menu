@@ -34,14 +34,6 @@ input{width:100%;padding:10px;border-radius:8px;border:none;margin:6px 0;font-si
 <div class="top">KORA 🍔 <br><span id="tableShow">Table: -</span></div>
 <div id="menu"></div>
 
-<div style="background:#222;padding:14px;border-radius:10px;margin-top:15px;border:1px dashed #d4a017">
-<h3 style="margin:0">Write Your Own Item</h3>
-<input id="customName" placeholder="Item Name - e.g. Malai Boti">
-<input id="customPrice" type="number" placeholder="Price - e.g. 500">
-<input id="customNote" placeholder="Note - e.g. Less Spicy (Optional)">
-<button style="width:100%;padding:12px;margin-top:6px" onclick="addCustomItem()">Add Custom Item</button>
-</div>
-
 <div class="cart">
 <h3>Your Order</h3>
 <div id="cart"></div>
@@ -116,20 +108,16 @@ let params=new URLSearchParams(location.search);
 let table=params.get('table')||'Takeaway';
 document.getElementById('tableShow').innerText='Table: '+table;
 
-// Ask For Notification Permission
 if("Notification" in window && Notification.permission=="default"){ Notification.requestPermission(); }
 
 function showNotif(title, msg, color){
-  // 1. In-App Popup Notification
   let box=document.getElementById('notifBox');
   box.style.display='block'; box.style.borderLeft='6px solid '+color;
   box.innerHTML=title+'<br><span style="font-weight:normal;font-size:13px">'+msg+'</span>';
   setTimeout(()=>{ box.style.display='none'; },6000);
-  // 2. Phone Notification
   if("Notification" in window && Notification.permission=="granted"){
     new Notification(title,{body:msg});
   }
-  // 3. Sound Beep
   try{ let a=new Audio('https://actions.google.com/sounds/v1/alarms/beep_short.ogg'); a.play(); }catch(e){}
 }
 function setPay(m){
@@ -149,7 +137,7 @@ function checkNum(){
 function getTaxRate(){ if(payMethod=='Cash') return 15; return 8; }
 let items=JSON.parse(localStorage.getItem('kora_menu')||'[]');
 if(items.length==0){items=[{cat:'Pizza',name:'Chicken Tikka Pizza',price:999,desc:'Cheesy',notAvailable:false},{cat:'Burger',name:'Zinger Burger',price:450,desc:'Crispy',notAvailable:false}]}
-let cart={}; let customCart=[];
+let cart={};
 function showMenu(){
   let cats=[...new Set(items.map(i=>i.cat))];let h='';
   cats.forEach(c=>{h+='<h2 class="cat">'+c+'</h2>';
@@ -162,21 +150,9 @@ function showMenu(){
 }
 function add(i){if(items[i].notAvailable||items[i].soldOut) return;cart[i]=(cart[i]||0)+1;showCart();}
 function minus(i){cart[i]--;if(cart[i]<=0)delete cart[i];showCart();}
-function addCustomItem(){
-  let name=document.getElementById('customName').value.trim();
-  let price=parseInt(document.getElementById('customPrice').value);
-  let note=document.getElementById('customNote').value.trim();
-  if(!name||!price){alert('Write Name and Price');return;}
-  let fullName=note? name+' ('+note+')' : name;
-  customCart.push({name:fullName,price:price,qty:1});
-  document.getElementById('customName').value='';document.getElementById('customPrice').value='';document.getElementById('customNote').value='';
-  showCart();alert('Added: '+fullName);
-}
-function removeCustom(i){customCart.splice(i,1);showCart();}
 function showCart(){
   let h='';let subtotal=0;
   for(let i in cart){let it=items[i];let q=cart[i];subtotal+=it.price*q;h+=q+'x '+it.name+' - Rs '+(it.price*q)+' <button onclick="minus('+i+')">-</button><br>'}
-  customCart.forEach((c,idx)=>{let line=c.price*c.qty;subtotal+=line;h+=c.qty+'x '+c.name+' (Custom) - Rs '+line+' <button onclick="removeCustom('+idx+')">-</button><br>'});
   let taxRate=getTaxRate();let tax=Math.round(subtotal*taxRate/100);let grandTotal=subtotal+tax;
   document.getElementById('cart').innerHTML=(h||'Nothing Added')+'<hr><div style="font-size:13px">Subtotal: Rs '+subtotal+'<br>Sales Tax ('+taxRate+'% - '+payMethod+'): Rs '+tax+'</div>';
   document.getElementById('total').innerText=grandTotal;
@@ -197,7 +173,6 @@ function updateStatusUI(o){
     document.getElementById('statusTitle').innerText='CONFIRMED';
     document.getElementById('statusText').innerText='Order Making...';
     document.getElementById('waitingBox').style.display='none';document.getElementById('timerBox').style.display='block';document.getElementById('deliveredBox').style.display='none';document.getElementById('feedbackBox').style.display='none';
-    // CONFIRM NOTIFICATION - Only Once
     if(!notifiedConfirm && lastStatus!='CONFIRMED'){
       notifiedConfirm=true;
       showNotif('Order Confirmed!','Your order is making. It will be ready in 15-20 Min.','#25D366');
@@ -235,7 +210,6 @@ function sendOrder(){
   let total=window._grand||0;let subtotal=window._subtotal||0;let tax=window._tax||0;let taxRate=getTaxRate();
   let itemsText="";
   for(let i in cart){let it=items[i];let q=cart[i];itemsText+=q+'x '+it.name+', ';}
-  customCart.forEach(c=>{itemsText+=c.qty+'x '+c.name+' [Rs '+c.price+'], ';});
   if(total==0){alert('Add Something First');return;}
   let sender=document.getElementById('senderNum').value||'-';
   if(payMethod=='JazzCash' && !(sender.length==11 && sender.startsWith('03'))){alert('Invalid Number - JazzCash Must Be 11 Digit, Start With 03');return;}
@@ -248,8 +222,7 @@ function sendOrder(){
   localStorage.setItem('order_'+orderId, JSON.stringify(order));
   let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]'); all.push(order); localStorage.setItem('kora_all_orders', JSON.stringify(all));
   document.getElementById('statusBox').style.display='block';
-  updateStatusUI(order); startTimer(); cart={}; customCart=[]; showCart();
-  let site=location.origin+location.pathname.replace('index.html','');
+  updateStatusUI(order); startTimer(); cart={}; showCart();
   let msg='*NEW ORDER - '+orderId+'*%0A*Table:* '+table+'%0A*Items:* '+itemsText+'%0A*Subtotal: Rs '+subtotal+'*%0A*Sales Tax ('+taxRate+'%): Rs '+tax+'*%0A*Total: Rs '+total+'*%0A*Payment:* '+payMethod+'%0A*Sender:* '+sender;
   window.open('https://wa.me/'+WHATSAPP_NUMBER+'?text='+msg,'_blank');
 }
