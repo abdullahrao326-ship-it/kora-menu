@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KORA Admin</title>
+<style>
+*{box-sizing:border-box;font-family:sans-serif}
+body{background:#111;color:#fff;padding:15px;margin:0}
+h1{text-align:center;color:#d4a017}
+.box{background:#222;padding:15px;border-radius:12px;margin-bottom:15px}
+input,select,textarea{width:100%;padding:12px;margin:6px 0;border-radius:8px;border:none;background:#333;color:#fff;font-size:16px}
+button{width:100%;padding:13px;background:#d4a017;border:none;border-radius:8px;font-weight:bold;font-size:16px;color:#000}
+.item{background:#333;padding:12px;border-radius:10px;margin:8px 0;display:flex;justify-content:space-between;align-items:center}
+.item b{color:#ffd700}
+.del{background:red;color:#fff;width:auto;padding:8px 12px}
+a{color:#ffd700;display:block;text-align:center;margin-top:10px}
+</style>
+</head>
+<body>
+<h1>KORA - Admin Panel</h1>
+<div class="box">
+<h3>Add / Edit Item</h3>
+<select id="cat"><option>Pizza</option><option>Burger</option><option>Shawarma</option><option>Drinks</option><option>Deals</option></select>
+<input id="name" placeholder="Item Name - jaise Zinger Burger">
+<input id="price" type="number" placeholder="Price - jaise 450">
+<textarea id="desc" placeholder="Description"></textarea>
+<input id="img" placeholder="Image Link (optional)">
+<button onclick="save()">Save Item</button>
+</div>
+<div class="box">
+<h3>Menu Items</h3>
+<div id="list"></div>
+<button onclick="clearAll()" style="background:#555;color:#fff;margin-top:10px">Sab Delete Karein</button>
+</div>
+<a href="index.html">← Wapas Menu Dekhein</a>
+<script>
+let items = JSON.parse(localStorage.getItem('kora_menu')||'[]');
+function show(){
+  let h='';
+  items.forEach((it,i)=>{
+    h+=`<div class="item"><div><b>${it.name}</b><br>${it.cat} - Rs ${it.price}<br><small>${it.desc||''}</small></div><button class="del" onclick="del(${i})">Delete</button></div>`;
+  });
+  document.getElementById('list').innerHTML = h || 'Koi item nahi hai';
+}
+function save(){
+  let name=document.getElementById('name').value;
+  let price=document.getElementById('price').value;
+  if(!name||!price){alert('Naam aur Price likhein');return;}
+  items.push({cat:document.getElementById('cat').value,name:name,price:price,desc:document.getElementById('desc').value,img:document.getElementById('img').value});
+  localStorage.setItem('kora_menu',JSON.stringify(items));
+  document.getElementById('name').value='';document.getElementById('price').value='';document.getElementById('desc').value='';document.getElementById('img').value='';
+  show();alert('Save ho gaya!');
+}
+function del(i){items.splice(i,1);localStorage.setItem('kora_menu',JSON.stringify(items));show();}
+function clearAll(){if(confirm('Sab delete?')){items=[];localStorage.removeItem('kora_menu');show();}}
+show();
+</script>
+</body>
+</html>
