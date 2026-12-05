@@ -31,7 +31,6 @@ input{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;font-si
 .tableBox table{width:100%;border-collapse:collapse;font-size:14px}
 .tableBox th,.tableBox td{padding:6px;text-align:left;border-bottom:1px solid #444}
 .tableBox th{color:#ffd700}
-.dayBox{background:#222;padding:14px;border-radius:10px;margin:10px 0;border-left:4px solid #d4a017}
 #pinBox{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.85);z-index:999;justify-content:center;align-items:center}
 .pinCard{background:#222;padding:22px;border-radius:14px;width:85%;max-width:320px;text-align:center}
 .pinCard input{text-align:center;font-size:24px;letter-spacing:8px;font-weight:bold}
@@ -42,7 +41,6 @@ input{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;font-si
 <div class="tabs">
 <button id="tabMenuBtn" class="active" onclick="showTab('menu')">📋 Menu</button>
 <button id="tabOrderBtn" onclick="showTab('orders')">🧾 Orders <span id="orderCount"></span></button>
-<button id="tabSalesBtn" onclick="showTab('sales')">📊 Daily Sales</button>
 </div>
 <div id="menuTab">
 <h3>Add Item</h3>
@@ -60,15 +58,12 @@ input{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;font-si
 <h3>Dashboard</h3>
 <div class="dash">
 <div class="dashBox"><small>Total Orders</small><b id="totalOrders">0</b></div>
-<div class="dashBox"><small>Total Payment (Tax Samet)</small><b id="totalPayment">Rs 0</b></div>
+<div class="dashBox"><small>Total Payment</small><b id="totalPayment">Rs 0</b></div>
 <div class="dashBox"><small>Delivered</small><b id="totalDelivered">0</b></div>
 </div>
 <div class="dash">
 <div class="dashBox"><small>Pending</small><b id="totalPending" style="color:#ff9800">0</b></div>
 <div class="dashBox"><small>Confirmed</small><b id="totalConfirmed" style="color:#25D366">0</b></div>
-<div class="dashBox"><small>Total Tax Collected</small><b id="totalTax" style="font-size:16px">Rs 0</b></div>
-</div>
-<div class="dash">
 <div class="dashBox"><small>Cash / Jazz / Bank</small><b id="paySplit" style="font-size:14px">-</b></div>
 </div>
 <h3>Table Wise Count</h3>
@@ -76,16 +71,6 @@ input{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;font-si
 <h3>Orders - Bill Wise</h3>
 <div id="orderList"></div>
 <button class="btn btnGrey" onclick="loadOrders()">🔄 Refresh</button>
-</div>
-<div id="salesTab" style="display:none">
-<h3>📊 Daily Sales - History</h3>
-<div class="dash">
-<div class="dashBox"><small>All Time Total</small><b id="allTimeTotal">Rs 0</b></div>
-<div class="dashBox"><small>All Time Orders</small><b id="allTimeOrders">0</b></div>
-<div class="dashBox"><small>Today Sale</small><b id="todaySale">Rs 0</b></div>
-</div>
-<div id="dailySalesList"></div>
-<button class="btn btnGrey" onclick="loadDailySales()">🔄 Refresh Sales</button>
 </div>
 <div id="pinBox">
 <div class="pinCard">
@@ -98,18 +83,16 @@ input{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;font-si
 </div>
 </div>
 <script>
+// SIRF DELETE KE LIYE PIN
 let DELETE_PIN="9090";
 let pendingDeleteId=null;
 let items=JSON.parse(localStorage.getItem('kora_menu')||'[]');
 function showTab(t){
 document.getElementById('menuTab').style.display=t=='menu'?'block':'none';
 document.getElementById('ordersTab').style.display=t=='orders'?'block':'none';
-document.getElementById('salesTab').style.display=t=='sales'?'block':'none';
 document.getElementById('tabMenuBtn').className=t=='menu'?'active':'';
 document.getElementById('tabOrderBtn').className=t=='orders'?'active':'';
-document.getElementById('tabSalesBtn').className=t=='sales'?'active':'';
 if(t=='orders') loadOrders();
-if(t=='sales') loadDailySales();
 }
 function saveMenu(){ localStorage.setItem('kora_menu', JSON.stringify(items)); showMenu(); }
 function addItem(){
@@ -150,36 +133,18 @@ function getPrice(name){
 let f=items.find(i=>i.name.toLowerCase()==name.toLowerCase());
 return f?f.price:0;
 }
-function getTaxRateFor(pay){
-if(pay=='Cash') return 15;
-return 8;
-}
-function calcBill(o){
-let subtotal=0;
-parseItems(o.items).forEach(it=>{ subtotal+=getPrice(it.name)*it.qty; });
-if(subtotal==0 && o.subtotal) subtotal=o.subtotal;
-let taxRate = o.taxRate || getTaxRateFor(o.pay);
-let tax = o.tax || Math.round(subtotal*taxRate/100);
-let grand = subtotal+tax;
-if(o.total && o.total>subtotal && !o.subtotal) { grand=o.total; tax=grand-subtotal; }
-return {subtotal:subtotal, tax:tax, taxRate:taxRate, grand:grand};
-}
-function getOrderTotal(o){ return calcBill(o).grand; }
-function getOrderDate(o){
-if(o.date) return o.date;
-if(o.time && o.time.includes('/')) return o.time;
-return new Date().toLocaleDateString();
-}
 function loadOrders(){
 let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
 let pending=all.filter(o=>o.status=='PENDING' || o.status=='CONFIRMED');
 document.getElementById('orderCount').innerText=pending.length>0?'('+pending.length+')':'';
-let totalPay=0; let totalTaxAll=0; let delCount=0; let pendCount=0; let confCount=0;
+let totalPay=0; let delCount=0; let pendCount=0; let confCount=0;
 let cash=0, jazz=0, bank=0;
 let byTable={};
 all.forEach(o=>{
-let b=calcBill(o);
-totalPay+=b.grand; totalTaxAll+=b.tax;
+let calc=0;
+parseItems(o.items).forEach(it=>{ calc+=getPrice(it.name)*it.qty; });
+let finalTotal=calc>0?calc:o.total;
+totalPay+=finalTotal;
 if(o.status=='DELIVERED') delCount++;
 if(o.status=='PENDING') pendCount++;
 if(o.status=='CONFIRMED') confCount++;
@@ -188,11 +153,10 @@ if(o.pay=='JazzCash') jazz++;
 if(o.pay=='Bank') bank++;
 if(!byTable[o.table]) byTable[o.table]={count:0, total:0};
 byTable[o.table].count++;
-byTable[o.table].total+=b.grand;
+byTable[o.table].total+=finalTotal;
 });
 document.getElementById('totalOrders').innerText=all.length;
 document.getElementById('totalPayment').innerText='Rs '+totalPay;
-document.getElementById('totalTax').innerText='Rs '+totalTaxAll;
 document.getElementById('totalDelivered').innerText=delCount;
 document.getElementById('totalPending').innerText=pendCount;
 document.getElementById('totalConfirmed').innerText=confCount;
@@ -211,70 +175,26 @@ if(all.length==0){document.getElementById('orderList').innerHTML='No Orders.';re
 let h='';
 all.slice().reverse().forEach(o=>{
 let list=parseItems(o.items);
-let rows=''; let sn=1;
-let b=calcBill(o);
+let rows=''; let sn=1; let calcTotal=0;
 list.forEach(it=>{
 let p=getPrice(it.name);
-let line=p*it.qty;
+let line=p*it.qty; calcTotal+=line;
 rows+=`<tr><td>${sn++}</td><td>${it.name}</td><td>${it.qty}</td><td>Rs ${line}</td></tr>`;
 });
 let btns='';
 let delBtn=`<button class="btn btnRed" onclick="askDeletePin('${o.id}')">🗑️ Delete This Bill - PIN</button>`;
-if(o.status=='PENDING'){ btns=`<button class="btn btnGreen" onclick="confirmOrder('${o.id}')">✅ CONFIRM - 15-20 Min</button>`; }
+if(o.status=='PENDING'){ btns=`<button class="btn btnGreen" onclick="confirmOrder('${o.id}')">✅ CONFIRM - 15-25 Min</button>`; }
 else if(o.status=='CONFIRMED'){ btns=`<b style="color:#25D366">✅ CONFIRMED</b><br><button class="btn btnBlue" onclick="deliveredOrder('${o.id}')">🛵 DELIVERED</button>`; }
 else if(o.status=='DELIVERED'){ btns=`<b style="color:#2196F3">🛵 DELIVERED - DONE ✅</b>`; }
-let fb='';
-if(o.feedback || o.rating){ fb=`<div style="font-size:13px;margin-top:6px;background:#f0f0f0;padding:6px;border-radius:6px">Feedback: ${o.feedback||''} ${o.rating? ' | Rating: '+o.rating+' ★' : ''}</div>`; }
 h+=`<div class="bill">
-<h3>KORA 🍔</h3><div class="center">BILL<br>Order ID: ${o.id}<br>Table: ${o.table}<br>Date: ${getOrderDate(o)}<br>Time: ${o.time}</div>
+<h3>KORA 🍔</h3><div class="center">BILL<br>Order ID: ${o.id}<br>Table: ${o.table}<br>Time: ${o.time}</div>
 <table><tr><th>S.No</th><th>Item</th><th>Qty</th><th>Price</th></tr>${rows}</table>
-<div style="text-align:right;font-size:13px">Subtotal: Rs ${b.subtotal}<br>Sales Tax (${b.taxRate}% - ${o.pay}): Rs ${b.tax}</div>
-<div class="tot">Total: Rs ${b.grand}</div>
+<div class="tot">Total: Rs ${calcTotal>0?calcTotal:o.total}</div>
 <div style="font-size:13px;margin-top:8px">Payment: ${o.pay}<br>Sender: ${o.sender}<br>Status: ${o.status}</div>
-${fb}
 <div style="margin-top:10px">${btns}${delBtn}</div>
 </div>`;
 });
 document.getElementById('orderList').innerHTML=h;
-}
-function loadDailySales(){
-let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
-let byDay={};
-let allTotal=0;
-let today=new Date().toLocaleDateString();
-let todayTotal=0;
-all.forEach(o=>{
-let d=getOrderDate(o);
-let t=getOrderTotal(o);
-allTotal+=t;
-if(d==today) todayTotal+=t;
-if(!byDay[d]) byDay[d]={count:0,total:0,delivered:0,pending:0,tax:0};
-byDay[d].count++;
-byDay[d].total+=t;
-byDay[d].tax+=calcBill(o).tax;
-if(o.status=='DELIVERED') byDay[d].delivered++;
-else byDay[d].pending++;
-});
-document.getElementById('allTimeTotal').innerText='Rs '+allTotal;
-document.getElementById('allTimeOrders').innerText=all.length;
-document.getElementById('todaySale').innerText='Rs '+todayTotal;
-if(all.length==0){ document.getElementById('dailySalesList').innerHTML='No Sales Yet.'; return; }
-let h='';
-Object.keys(byDay).sort().reverse().forEach(d=>{
-let day=byDay[d];
-let isToday = d==today ? ' <span style="background:#d4a017;color:#000;padding:2px 8px;border-radius:10px;font-size:12px">TODAY</span>' : '';
-h+=`<div class="dayBox">
-<b style="font-size:16px">📅 ${d}${isToday}</b><br>
-<div style="display:flex;justify-content:space-between;margin-top:8px">
-<span>Orders: <b>${day.count}</b></span>
-<span>Delivered: <b style="color:#25D366">${day.delivered}</b></span>
-<span>Pending: <b style="color:#ff9800">${day.pending}</b></span>
-</div>
-<div style="font-size:13px;margin-top:4px">Tax Collected: Rs ${day.tax}</div>
-<div style="text-align:right;margin-top:8px;font-size:18px;font-weight:bold;color:#ffd700">Total: Rs ${day.total}</div>
-</div>`;
-});
-document.getElementById('dailySalesList').innerHTML=h;
 }
 function confirmOrder(id){
 let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
@@ -283,9 +203,10 @@ if(!o) return;
 o.status='CONFIRMED';
 localStorage.setItem('order_'+id, JSON.stringify(o));
 all=all.map(x=>x.id==id?o:x); localStorage.setItem('kora_all_orders', JSON.stringify(all));
-alert('Bill Confirmed - 15-20 Min!');
+alert('Bill Confirmed - 15-25 Min!');
 loadOrders();
 }
+// --- SIRF DELETE KE LIYE PIN ---
 function askDeletePin(id){
 pendingDeleteId=id;
 document.getElementById('pinInput').value='';
@@ -314,7 +235,7 @@ all=all.filter(x=>x.id!=id);
 localStorage.setItem('kora_all_orders', JSON.stringify(all));
 localStorage.removeItem('order_'+id);
 alert('Bill Deleted!');
-loadOrders(); loadDailySales();
+loadOrders();
 }
 function deliveredOrder(id){
 let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
@@ -324,9 +245,9 @@ o.status='DELIVERED';
 localStorage.setItem('order_'+id, JSON.stringify(o));
 all=all.map(x=>x.id==id?o:x); localStorage.setItem('kora_all_orders', JSON.stringify(all));
 alert('Bill Delivered - Saved!');
-loadOrders(); loadDailySales();
+loadOrders();
 }
-showMenu(); loadOrders(); loadDailySales(); setInterval(()=>{loadOrders(); loadDailySales();},5000);
+showMenu(); loadOrders(); setInterval(loadOrders,5000);
 </script>
 </body>
 </html>
