@@ -23,6 +23,14 @@ input{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;font-si
 .bill td{padding:4px 2px;border-bottom:1px dotted #ccc}
 .bill .tot{font-weight:bold;font-size:16px;text-align:right}
 .off{opacity:0.6}
+.dash{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0}
+.dashBox{background:#222;padding:12px;border-radius:10px;text-align:center}
+.dashBox b{font-size:22px;color:#ffd700;display:block}
+.dashBox small{color:#aaa}
+.tableBox{background:#222;padding:12px;border-radius:10px;margin:10px 0}
+.tableBox table{width:100%;border-collapse:collapse;font-size:14px}
+.tableBox th,.tableBox td{padding:6px;text-align:left;border-bottom:1px solid #444}
+.tableBox th{color:#ffd700}
 </style>
 </head>
 <body>
@@ -31,6 +39,7 @@ input{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;font-si
 <button id="tabMenuBtn" class="active" onclick="showTab('menu')">📋 Menu</button>
 <button id="tabOrderBtn" onclick="showTab('orders')">🧾 Orders <span id="orderCount"></span></button>
 </div>
+
 <div id="menuTab">
 <h3>Add Item</h3>
 <div class="card">
@@ -43,12 +52,28 @@ input{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;font-si
 <h3>Menu List</h3>
 <div id="menuList"></div>
 </div>
+
 <div id="ordersTab" style="display:none">
+<h3>Dashboard</h3>
+<div class="dash">
+<div class="dashBox"><small>Total Orders</small><b id="totalOrders">0</b></div>
+<div class="dashBox"><small>Total Payment</small><b id="totalPayment">Rs 0</b></div>
+<div class="dashBox"><small>Delivered</small><b id="totalDelivered">0</b></div>
+</div>
+<div class="dash">
+<div class="dashBox"><small>Pending</small><b id="totalPending" style="color:#ff9800">0</b></div>
+<div class="dashBox"><small>Confirmed</small><b id="totalConfirmed" style="color:#25D366">0</b></div>
+<div class="dashBox"><small>Cash / Jazz / Bank</small><b id="paySplit" style="font-size:14px">-</b></div>
+</div>
+
+<h3>Table Wise Count</h3>
+<div id="tableWise"></div>
+
 <h3>Orders - Bill Wise</h3>
 <div id="orderList"></div>
 <button class="btn btnGrey" onclick="loadOrders()">🔄 Refresh</button>
-<button class="btn btnRed" onclick="deleteAllOrders()">🗑️ Delete All Orders</button>
 </div>
+
 <script>
 let items=JSON.parse(localStorage.getItem('kora_menu')||'[]');
 function showTab(t){
@@ -101,6 +126,45 @@ function loadOrders(){
 let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
 let pending=all.filter(o=>o.status=='PENDING' || o.status=='CONFIRMED');
 document.getElementById('orderCount').innerText=pending.length>0?'('+pending.length+')':'';
+
+// --- DASHBOARD CALCULATION ---
+let totalPay=0; let delCount=0; let pendCount=0; let confCount=0;
+let cash=0, jazz=0, bank=0;
+let byTable={};
+all.forEach(o=>{
+let calc=0;
+parseItems(o.items).forEach(it=>{ calc+=getPrice(it.name)*it.qty; });
+let finalTotal=calc>0?calc:o.total;
+totalPay+=finalTotal;
+if(o.status=='DELIVERED') delCount++;
+if(o.status=='PENDING') pendCount++;
+if(o.status=='CONFIRMED') confCount++;
+if(o.pay=='Cash') cash++;
+if(o.pay=='JazzCash') jazz++;
+if(o.pay=='Bank') bank++;
+if(!byTable[o.table]) byTable[o.table]={count:0, total:0};
+byTable[o.table].count++;
+byTable[o.table].total+=finalTotal;
+});
+document.getElementById('totalOrders').innerText=all.length;
+document.getElementById('totalPayment').innerText='Rs '+totalPay;
+document.getElementById('totalDelivered').innerText=delCount;
+document.getElementById('totalPending').innerText=pendCount;
+document.getElementById('totalConfirmed').innerText=confCount;
+document.getElementById('paySplit').innerText='Cash '+cash+' / Jazz '+jazz+' / Bank '+bank;
+
+// --- TABLE WISE ---
+if(all.length==0){
+document.getElementById('tableWise').innerHTML='No Orders.';
+}else{
+let th='<div class="tableBox"><table><tr><th>Table</th><th>Orders Count</th><th>Total Payment</th></tr>';
+Object.keys(byTable).forEach(t=>{
+th+=`<tr><td><b>${t}</b></td><td>${byTable[t].count} Orders</td><td>Rs ${byTable[t].total}</td></tr>`;
+});
+th+='</table></div>';
+document.getElementById('tableWise').innerHTML=th;
+}
+
 if(all.length==0){document.getElementById('orderList').innerHTML='No Orders.';return;}
 let h='';
 all.slice().reverse().forEach(o=>{
@@ -112,15 +176,16 @@ let line=p*it.qty; calcTotal+=line;
 rows+=`<tr><td>${sn++}</td><td>${it.name}</td><td>${it.qty}</td><td>Rs ${line}</td></tr>`;
 });
 let btns='';
-if(o.status=='PENDING'){ btns=`<button class="btn btnGreen" onclick="confirmOrder('${o.id}')">✅ CONFIRM - 10-15 Min</button>`; }
-else if(o.status=='CONFIRMED'){ btns=`<b style="color:#25D366">✅ CONFIRMED</b><br><button class="btn btnBlue" onclick="deliveredOrder('${o.id}')">🛵 DELIVERED</button>`; }
-else if(o.status=='DELIVERED'){ btns=`<b style="color:#2196F3">🛵 DELIVERED</b>`; }
+let delBtn='';
+if(o.status=='PENDING'){ btns=`<button class="btn btnGreen" onclick="confirmOrder('${o.id}')">✅ CONFIRM - 10-15 Min</button>`; delBtn=`<button class="btn btnRed" onclick="deleteOrder('${o.id}')">🗑️ Delete This Bill</button>`; }
+else if(o.status=='CONFIRMED'){ btns=`<b style="color:#25D366">✅ CONFIRMED</b><br><button class="btn btnBlue" onclick="deliveredOrder('${o.id}')">🛵 DELIVERED</button>`; delBtn=`<button class="btn btnRed" onclick="deleteOrder('${o.id}')">🗑️ Delete This Bill</button>`; }
+else if(o.status=='DELIVERED'){ btns=`<b style="color:#2196F3">🛵 DELIVERED - DONE ✅</b><br><small style="color:#666">This bill is saved. Cannot delete.</small>`; delBtn=''; }
 h+=`<div class="bill">
 <h3>KORA 🍔</h3><div class="center">BILL<br>Order ID: ${o.id}<br>Table: ${o.table}<br>Time: ${o.time}</div>
 <table><tr><th>S.No</th><th>Item</th><th>Qty</th><th>Price</th></tr>${rows}</table>
 <div class="tot">Total: Rs ${calcTotal>0?calcTotal:o.total}</div>
 <div style="font-size:13px;margin-top:8px">Payment: ${o.pay}<br>Sender: ${o.sender}<br>Status: ${o.status}</div>
-<div style="margin-top:10px">${btns}<button class="btn btnRed" onclick="deleteOrder('${o.id}')">🗑️ Delete This Bill</button></div>
+<div style="margin-top:10px">${btns}${delBtn}</div>
 </div>`;
 });
 document.getElementById('orderList').innerHTML=h;
@@ -142,20 +207,17 @@ if(!o) return;
 o.status='DELIVERED';
 localStorage.setItem('order_'+id, JSON.stringify(o));
 all=all.map(x=>x.id==id?o:x); localStorage.setItem('kora_all_orders', JSON.stringify(all));
-alert('Bill Delivered!');
+alert('Bill Delivered - Saved!');
 loadOrders();
 }
 function deleteOrder(id){
-if(!confirm('Delete This Bill?')) return;
 let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
+let o=all.find(x=>x.id==id);
+if(o && o.status=='DELIVERED'){ alert('Delivered Bill Cannot Delete - Saved!'); return; }
+if(!confirm('Delete This Bill?')) return;
 all=all.filter(x=>x.id!=id);
 localStorage.setItem('kora_all_orders', JSON.stringify(all));
 localStorage.removeItem('order_'+id);
-loadOrders();
-}
-function deleteAllOrders(){
-if(!confirm('Delete All Orders?')) return;
-localStorage.removeItem('kora_all_orders');
 loadOrders();
 }
 showMenu(); loadOrders(); setInterval(loadOrders,5000);
