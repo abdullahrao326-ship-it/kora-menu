@@ -64,19 +64,19 @@ let name=document.getElementById('name').value.trim();
 let price=parseInt(document.getElementById('price').value);
 let desc=document.getElementById('desc').value.trim();
 if(!cat||!name||!price){alert('Category, Naam aur Price likhein');return;}
-items.push({cat:cat,name:name,price:price,desc:desc,soldOut:false});
+items.push({cat:cat,name:name,price:price,desc:desc,notAvailable:false});
 saveMenu();
 document.getElementById('name').value='';document.getElementById('price').value='';document.getElementById('desc').value='';
 alert('Item Add Ho Gaya!');
 }
 function delItem(i){ if(confirm('Ye item delete karna hai?')){ items.splice(i,1); saveMenu(); } }
-function toggleSoldOut(i){ items[i].soldOut=!items[i].soldOut; saveMenu(); }
+function toggleAvailable(i){ items[i].notAvailable=!items[i].notAvailable; saveMenu(); }
 function showMenu(){
 let h='';
 if(items.length==0) h='Koi item nahi hai.';
 items.forEach((it,i)=>{
-let sold=it.soldOut||false;
-h+=`<div class="card ${sold?'off':''}"><b>${it.name}</b> - Rs ${it.price} ${sold?'<span style="color:#ff4444"> [SOLD OUT]</span>':''}<br><small>${it.cat} | ${it.desc||''}</small><br><br><button class="btn ${sold?'btnGreen':'btnOrange'}" onclick="toggleSoldOut(${i})">${sold?'✅ Wapas ON Karo - Available Hai':'⛔ SOLD OUT Karo'}</button><button class="btn btnRed" onclick="delItem(${i})">DELETE</button></div>`;
+let notAv=it.notAvailable||it.soldOut||false;
+h+=`<div class="card ${notAv?'off':''}"><b>${it.name}</b> - Rs ${it.price} ${notAv?'<span style="color:#ff4444"> [NOT AVAILABLE]</span>':'<span style="color:#25D366"> [AVAILABLE]</span>'}<br><small>${it.cat} | ${it.desc||''}</small><br><br><button class="btn ${notAv?'btnGreen':'btnOrange'}" onclick="toggleAvailable(${i})">${notAv?'✅ AVAILABLE Karo':'⛔ NOT AVAILABLE Karo'}</button><button class="btn btnRed" onclick="delItem(${i})">DELETE</button></div>`;
 });
 document.getElementById('menuList').innerHTML=h;
 }
