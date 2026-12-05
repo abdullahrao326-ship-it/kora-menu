@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KORA - Menu</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#111;color:#fff;padding:16px;padding-bottom:100px}
+.top{text-align:center;padding:20px 0 10px}
+.top h1{font-size:48px;letter-spacing:8px}
+.top p{color:#d4a017;margin-top:4px}
+.table{background:#d4a017;color:#000;text-align:center;padding:12px;border-radius:12px;font-weight:bold;margin:16px 0;font-size:18px}
+.search{width:100%;padding:14px;border-radius:12px;border:none;outline:none;font-size:16px;margin-bottom:16px}
+.cats{display:flex;gap:8px;overflow:auto;padding-bottom:8px}
+.cats button{background:#222;color:#fff;border:1px solid #333;padding:10px 16px;border-radius:20px;white-space:nowrap}
+.cats button.active{background:#d4a017;color:#000}
+.card{background:#1c1c1c;border-radius:16px;padding:14px;margin-top:14px;display:flex;justify-content:space-between;align-items:center}
+.card h3{font-size:17px}
+.card p{color:#aaa;font-size:13px;margin-top:4px}
+.price{color:#d4a017;font-weight:bold;font-size:18px}
+.add{background:#d4a017;border:none;padding:10px 16px;border-radius:10px;font-weight:bold;margin-top:8px}
+.cart{position:fixed;bottom:0;left:0;right:0;background:#d4a017;color:#000;padding:16px;text-align:center;font-weight:bold;font-size:18px}
+</style>
+</head>
+<body>
+<div class="top"><h1>KORA</h1><p>EAT • DRINK • REPEAT</p></div>
+<div class="table" id="tableBox">Table: Walk-In</div>
+<input class="search" placeholder="Search - Biryani, Burger...">
+<div class="cats">
+<button class="active">All</button><button>Burgers</button><button>Pizza</button><button>BBQ</button><button>Drinks</button>
+</div>
+
+<div class="card"><div><h3>Zinger Burger</h3><p>Crispy chicken, mayo, lettuce</p><button class="add" onclick="add(650,'Zinger Burger')">+ Add</button></div><div class="price">Rs 650</div></div>
+
+<div class="card"><div><h3>Chicken Biryani</h3><p>Karachi style, raita</p><button class="add" onclick="add(450,'Chicken Biryani')">+ Add</button></div><div class="price">Rs 450</div></div>
+
+<div class="card"><div><h3>Chicken Tikka Pizza</h3><p>13 inch, extra cheese</p><button class="add" onclick="add(1499,'Chicken Tikka Pizza')">+ Add</button></div><div class="price">Rs 1,499</div></div>
+
+<div class="card"><div><h3>Malai Boti Roll</h3><p>Soft paratha, chutney</p><button class="add" onclick="add(380,'Malai Boti Roll')">+ Add</button></div><div class="price">Rs 380</div></div>
+
+<div class="card"><div><h3>Cold Drink</h3><p>Chilled, 500ml</p><button class="add" onclick="add(150,'Cold Drink')">+ Add</button></div><div class="price">Rs 150</div></div>
+
+<div class="cart" onclick="order()">🛒 View Cart - Rs <span id="total">0</span> | Order Now</div>
+<script>
+let total=0, items=[];
+let t=new URLSearchParams(location.search).get('table');
+if(t) document.getElementById('tableBox').innerText='Table: '+t;
+function add(p,n){ total+=p; items.push(n); document.getElementById('total').innerText=total; }
+function order(){
+let msg='KORA Order%0ATable: '+(t||'Walk-In')+'%0A'+items.join(', ')+'%0ATotal: Rs '+total;
+window.open('https://wa.me/923001234567?text='+msg);
+}
+</script>
+</body>
+</html>
