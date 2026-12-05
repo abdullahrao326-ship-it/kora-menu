@@ -1,56 +1,64 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KORA - Menu</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KORA Menu</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
-body{background:#111;color:#fff;padding:16px;padding-bottom:100px}
-.top{text-align:center;padding:20px 0 10px}
-.top h1{font-size:48px;letter-spacing:8px}
-.top p{color:#d4a017;margin-top:4px}
-.table{background:#d4a017;color:#000;text-align:center;padding:12px;border-radius:12px;font-weight:bold;margin:16px 0;font-size:18px}
-.search{width:100%;padding:14px;border-radius:12px;border:none;outline:none;font-size:16px;margin-bottom:16px}
-.cats{display:flex;gap:8px;overflow:auto;padding-bottom:8px}
-.cats button{background:#222;color:#fff;border:1px solid #333;padding:10px 16px;border-radius:20px;white-space:nowrap}
-.cats button.active{background:#d4a017;color:#000}
-.card{background:#1c1c1c;border-radius:16px;padding:14px;margin-top:14px;display:flex;justify-content:space-between;align-items:center}
-.card h3{font-size:17px}
-.card p{color:#aaa;font-size:13px;margin-top:4px}
-.price{color:#d4a017;font-weight:bold;font-size:18px}
-.add{background:#d4a017;border:none;padding:10px 16px;border-radius:10px;font-weight:bold;margin-top:8px}
-.cart{position:fixed;bottom:0;left:0;right:0;background:#d4a017;color:#000;padding:16px;text-align:center;font-weight:bold;font-size:18px}
+body{background:#111;color:#fff;font-family:sans-serif;padding:12px;margin:0}
+.top{background:#d4a017;color:#000;padding:12px;border-radius:10px;text-align:center;font-weight:bold}
+.cat{color:#ffd700;margin-top:18px}
+.card{background:#222;padding:12px;border-radius:10px;margin:8px 0;display:flex;justify-content:space-between;align-items:center}
+button{background:#d4a017;border:none;padding:9px 14px;border-radius:8px;font-weight:bold}
+.cart{background:#222;padding:14px;border-radius:10px;margin-top:20px;position:sticky;bottom:10px}
 </style>
 </head>
 <body>
-<div class="top"><h1>KORA</h1><p>EAT • DRINK • REPEAT</p></div>
-<div class="table" id="tableBox">Table: Walk-In</div>
-<input class="search" placeholder="Search - Biryani, Burger...">
-<div class="cats">
-<button class="active">All</button><button>Burgers</button><button>Pizza</button><button>BBQ</button><button>Drinks</button>
+<div class="top">KORA 🍔 <br><span id="tableShow">Table: -</span></div>
+<div id="menu"></div>
+<div class="cart">
+<h3>Your Order</h3>
+<div id="cart"></div>
+<p><b>Total: Rs <span id="total">0</span></b></p>
+<button style="width:100%;padding:14px;font-size:16px" onclick="sendOrder()">Order on WhatsApp ✅</button>
 </div>
-
-<div class="card"><div><h3>Zinger Burger</h3><p>Crispy chicken, mayo, lettuce</p><button class="add" onclick="add(650,'Zinger Burger')">+ Add</button></div><div class="price">Rs 650</div></div>
-
-<div class="card"><div><h3>Chicken Biryani</h3><p>Karachi style, raita</p><button class="add" onclick="add(450,'Chicken Biryani')">+ Add</button></div><div class="price">Rs 450</div></div>
-
-<div class="card"><div><h3>Chicken Tikka Pizza</h3><p>13 inch, extra cheese</p><button class="add" onclick="add(1499,'Chicken Tikka Pizza')">+ Add</button></div><div class="price">Rs 1,499</div></div>
-
-<div class="card"><div><h3>Malai Boti Roll</h3><p>Soft paratha, chutney</p><button class="add" onclick="add(380,'Malai Boti Roll')">+ Add</button></div><div class="price">Rs 380</div></div>
-
-<div class="card"><div><h3>Cold Drink</h3><p>Chilled, 500ml</p><button class="add" onclick="add(150,'Cold Drink')">+ Add</button></div><div class="price">Rs 150</div></div>
-
-<div class="cart" onclick="order()">🛒 View Cart - Rs <span id="total">0</span> | Order Now</div>
 <script>
-let total=0, items=[];
-let t=new URLSearchParams(location.search).get('table');
-if(t) document.getElementById('tableBox').innerText='Table: '+t;
-function add(p,n){ total+=p; items.push(n); document.getElementById('total').innerText=total; }
-function order(){
-let msg='KORA Order%0ATable: '+(t||'Walk-In')+'%0A'+items.join(', ')+'%0ATotal: Rs '+total;
-window.open('https://wa.me/923001234567?text='+msg);
+let WHATSAPP_NUMBER="923122184031";
+let params=new URLSearchParams(location.search);
+let table=params.get('table')||'Takeaway';
+document.getElementById('tableShow').innerText='Table: '+table;
+let items=JSON.parse(localStorage.getItem('kora_menu')||'[]');
+if(items.length==0){items=[{cat:'Pizza',name:'Chicken Tikka Pizza',price:999,desc:'Cheesy'},{cat:'Burger',name:'Zinger Burger',price:450,desc:'Crispy'}]}
+let cart={};
+function showMenu(){
+let cats=[...new Set(items.map(i=>i.cat))];
+let h='';
+cats.forEach(c=>{
+h+=`<h2 class="cat">${c}</h2>`;
+items.forEach((it,idx)=>{
+if(it.cat==c){h+=`<div class="card"><div><b>${it.name}</b><br>Rs ${it.price}<br><small>${it.desc||''}</small></div><button onclick="add(${idx})">ADD +</button></div>`}
+})
+});
+document.getElementById('menu').innerHTML=h;
 }
+function add(i){cart[i]=(cart[i]||0)+1;showCart();}
+function showCart(){
+let h='';let total=0;
+for(let i in cart){
+let it=items[i];let q=cart[i];total+=it.price*q;
+h+=`${q}x ${it.name} - Rs ${it.price*q} <button onclick="minus(${i})">-</button><br>`
+}
+document.getElementById('cart').innerHTML=h||'Kuch add nahi kiya';
+document.getElementById('total').innerText=total;
+}
+function minus(i){cart[i]--;if(cart[i]<=0)delete cart[i];showCart();}
+function sendOrder(){
+let total=0;let msg=`*NEW ORDER - KORA*%0A*Table:* ${table}%0A----------------%0A`;
+for(let i in cart){let it=items[i];let q=cart[i];total+=it.price*q;msg+=`${q}x ${it.name} - Rs ${it.price*q}%0A`}
+if(total==0){alert('Pehle kuch ADD karein');return;}
+msg+=`----------------%0A*Total: Rs ${total}*`;
+window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`,'_blank');
+}
+showMenu();showCart();
 </script>
 </body>
 </html>
