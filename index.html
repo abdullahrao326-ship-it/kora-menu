@@ -33,16 +33,17 @@ input{width:100%;padding:10px;border-radius:8px;border:none;margin:6px 0;font-si
 <button id="btnJazz" onclick="setPay('JazzCash')">📱 Online - JazzCash</button>
 </div>
 <div id="payInfo"></div>
-<input id="senderNum" placeholder="Jis number se payment ki hai wo likhein" style="display:none">
+<input id="senderNum" placeholder="Jis number se payment ki hai wo likhein - 03xx-xxxxxxx" style="display:none">
+<input id="custNum" placeholder="Apna WhatsApp Number likhein - 03xx-xxxxxxx">
 </div>
 <button style="width:100%;padding:14px;font-size:16px;margin-top:10px" onclick="sendOrder()">Order Karein ✅</button>
 </div>
 
 <div id="statusBox">
-<h1 id="statusTitle" style="color:#ffd700">⏳ Order PENDING</h1>
+<h1 id="statusTitle" style="color:#ffd700">⏳ Order PENDING Hai</h1>
 <p id="statusText">Admin payment check kar raha hai.<br>Please wait...</p>
 <div id="timerBox" style="display:none;background:#222;padding:15px;border-radius:10px;margin:15px 0">
-<b>✅ Order Confirmed!</b><br>
+<b>✅ Order Confirm Ho Gaya Hai!</b><br>
 <div style="font-size:42px;color:#ffd700;font-weight:bold">10 - 15 Min</div>
 <p>Apka order ban raha hai.</p>
 </div>
@@ -68,7 +69,7 @@ if(m=='Cash'){
 document.getElementById('payInfo').innerHTML='<div class="accbox">💵 <b>Cash - Take the money from the table</b></div>';
 document.getElementById('senderNum').style.display='none';
 }else{
-document.getElementById('payInfo').innerHTML='<div class="accbox">📱 <b>JazzCash Account:</b><br><span style="font-size:22px;color:#ffd700;font-weight:bold">'+PAY_NUMBER+'</span><br><small>Rs '+total+' bhejein</small></div>';
+document.getElementById('payInfo').innerHTML='<div class="accbox">📱 <b>JazzCash Account Number:</b><br><span style="font-size:22px;color:#ffd700;font-weight:bold">'+PAY_NUMBER+'</span><br><small>Rs '+total+' is account pe bhejein</small></div>';
 document.getElementById('senderNum').style.display='block';
 }
 }
@@ -100,25 +101,24 @@ let total=0;let itemsText="";
 for(let i in cart){let it=items[i];let q=cart[i];total+=it.price*q;itemsText+=`${q}x ${it.name}, `}
 if(total==0){alert('Pehle kuch ADD karein');return;}
 let sender=document.getElementById('senderNum').value||'Nahi diya';
-// Order ko save karo taake Admin dekh sake
-let order={id:orderId,table:table,total:total,pay:payMethod,sender:sender,items:itemsText,status:'PENDING',time:new Date().toLocaleTimeString()};
+let custNum=document.getElementById('custNum').value||'';
+if(custNum==''){alert('Apna WhatsApp Number likhein taake confirm ka msg aa sake');return;}
+let order={id:orderId,table:table,total:total,pay:payMethod,sender:sender,custNum:custNum,items:itemsText,status:'PENDING',time:new Date().toLocaleTimeString()};
 localStorage.setItem('order_'+orderId, JSON.stringify(order));
 let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
 all.push(order); localStorage.setItem('kora_all_orders', JSON.stringify(all));
-
 let site=location.origin+location.pathname.replace('index.html','');
-let adminLink=site+'admin.html?order='+orderId;
-let msg=`*NEW ORDER - ${orderId}*%0A*Table:* ${table}%0A*Items:* ${itemsText}%0A*Total: Rs ${total}*%0A*Payment:* ${payMethod}%0A*Sender:* ${sender}%0A*Status:* ⏳ PENDING%0A%0A*Admin Confirm Karne Ke Liye Link Kholein:*%0A${adminLink}`;
+let adminLink=site+'orders.html?order='+orderId;
+let msg=`*NEW ORDER - ${orderId}*%0A*Table:* ${table}%0A*Items:* ${itemsText}%0A*Total: Rs ${total}*%0A*Payment:* ${payMethod}%0A*Sender Number:* ${sender}%0A*Customer WhatsApp:* ${custNum}%0A*Status:* PENDING - Admin Check Kar Raha Hai%0A%0A*Admin Confirm Karne Ke Liye Link Kholein:*%0A${adminLink}`;
 document.getElementById('orderIdShow').innerText='Order ID: '+orderId;
 document.getElementById('statusBox').style.display='block';
-document.getElementById('statusTitle').innerText='⏳ Order PENDING';
+document.getElementById('statusTitle').innerText='Order PENDING Hai';
 document.getElementById('statusText').innerText='Admin payment check kar raha hai. Please wait...';
 document.getElementById('timerBox').style.display='none';
-// Har 3 second me check karo Admin ne confirm kiya ya nahi
 let check=setInterval(()=>{
 let o=JSON.parse(localStorage.getItem('order_'+orderId)||'{}');
 if(o.status=='CONFIRMED'){
-document.getElementById('statusTitle').innerText='✅ Order CONFIRMED!';
+document.getElementById('statusTitle').innerText='Order CONFIRM Ho Gaya Hai!';
 document.getElementById('statusText').innerText='Admin ne Bill Paid check karke confirm kar diya hai.';
 document.getElementById('timerBox').style.display='block';
 clearInterval(check);
