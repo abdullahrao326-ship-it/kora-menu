@@ -15,7 +15,7 @@ input{width:100%;padding:10px;border-radius:8px;border:none;margin:6px 0;font-si
 input.error{border:3px solid #ff4444}
 .paybox{background:#333;padding:12px;border-radius:8px;margin-top:10px}
 .paybtns{display:flex;gap:6px;margin:8px 0}
-.paybtns button{flex:1;padding:11px 2px;font-size:12px;background:#444;color:#fff}
+.paybtns button{flex:1;padding:13px 2px;font-size:13px;background:#444;color:#fff}
 .paybtns button.active{background:#d4a017;color:#000}
 .accbox{background:#111;padding:10px;border-radius:8px;text-align:center;margin-top:6px;border:1px dashed #d4a017}
 #statusBox{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:#111;z-index:99;padding:25px;text-align:center;overflow-y:auto}
@@ -42,7 +42,6 @@ input.error{border:3px solid #ff4444}
 <b>Payment</b>
 <div class="paybtns">
 <button id="btnCash" class="active" onclick="setPay('Cash')">💵 Cash</button>
-<button id="btnCard" onclick="setPay('Card')">💳 Card</button>
 <button id="btnJazz" onclick="setPay('JazzCash')">📱 JazzCash</button>
 <button id="btnBank" onclick="setPay('Bank')">🏦 Bank</button>
 </div>
@@ -101,6 +100,7 @@ let BANK_TITLE="KORA Foods";
 let BANK_ACC="01010123456789";
 let payMethod="Cash";
 let orderId="KORA-"+Math.floor(1000+Math.random()*9000);
+let currentOrderId=localStorage.getItem('kora_current_order')||null;
 let params=new URLSearchParams(location.search);
 let table=params.get('table')||'Takeaway';
 document.getElementById('tableShow').innerText='Table: '+table;
@@ -108,7 +108,6 @@ document.getElementById('tableShow').innerText='Table: '+table;
 function setPay(m){
 payMethod=m;
 document.getElementById('btnCash').className=m=='Cash'?'active':'';
-document.getElementById('btnCard').className=m=='Card'?'active':'';
 document.getElementById('btnJazz').className=m=='JazzCash'?'active':'';
 document.getElementById('btnBank').className=m=='Bank'?'active':'';
 let total=document.getElementById('total').innerText;
@@ -116,7 +115,6 @@ document.getElementById('senderNum').value='';
 document.getElementById('numErr').style.display='none';
 document.getElementById('senderNum').classList.remove('error');
 if(m=='Cash'){document.getElementById('payInfo').innerHTML='<div class="accbox">💵 <b>Cash - Pay on Table</b></div>';document.getElementById('senderNum').style.display='none';}
-else if(m=='Card'){document.getElementById('payInfo').innerHTML='<div class="accbox">💳 <b>Card Machine Par Pay Karein</b><br><small>Govt Tax Kam Lagega</small></div>';document.getElementById('senderNum').style.display='none';}
 else if(m=='JazzCash'){document.getElementById('payInfo').innerHTML='<div class="accbox">📱 <b>JazzCash Account No:</b><br><span style="font-size:22px;color:#ffd700;font-weight:bold">'+JAZZ_NUMBER+'</span><br><small>Send Rs '+total+'</small></div>';document.getElementById('senderNum').style.display='block';document.getElementById('senderNum').placeholder='Sender No - 11 Digit - 03xxxxxxxxx';document.getElementById('senderNum').maxLength=11;}
 else if(m=='Bank'){document.getElementById('payInfo').innerHTML='<div class="accbox">🏦 <b>'+BANK_NAME+'</b><br>Title: '+BANK_TITLE+'<br><b>Account No:</b><br><span style="font-size:20px;color:#ffd700;font-weight:bold">'+BANK_ACC+'</span><br><small>Send Rs '+total+'</small></div>';document.getElementById('senderNum').style.display='block';document.getElementById('senderNum').placeholder='Sender Account No - 14 Digit';document.getElementById('senderNum').maxLength=14;}
 }
@@ -128,11 +126,9 @@ if(v.length==0){ document.getElementById('numErr').style.display='none'; inp.cla
 if(!ok){ document.getElementById('numErr').style.display='block'; inp.classList.add('error'); return false; }
 else{ document.getElementById('numErr').style.display='none'; inp.classList.remove('error'); return true; }
 }
-// --- GOVERNMENT SALES TAX ---
 function getTaxRate(){
-let t=JSON.parse(localStorage.getItem('kora_tax_rates')||'{"cash":15,"card":8,"online":8}');
+let t=JSON.parse(localStorage.getItem('kora_tax_rates')||'{"cash":15,"online":8}');
 if(payMethod=='Cash') return t.cash;
-if(payMethod=='Card') return t.card;
 return t.online;
 }
 let items=JSON.parse(localStorage.getItem('kora_menu')||'[]');
@@ -160,6 +156,54 @@ window._subtotal=subtotal;window._tax=tax;window._grand=grandTotal;setPay(payMet
 }
 function closeStatus(){document.getElementById('statusBox').style.display='none';}
 function openStatus(){document.getElementById('statusBox').style.display='block';}
+
+// --- MENU PAR HI ORDER + WAITING TIME DIKHAO ---
+function updateWaitingBar(o){
+let wb=document.getElementById('waitingBar');
+wb.style.display='block';
+if(o.status=='PENDING'){
+wb.className='';wb.style.background='#ff9800';wb.style.color='#000';
+wb.innerText='⏳ WAITING - 15-20 Min - Tap To See Status - Order: '+o.id;
+document.getElementById('statusTitle').innerText='⏳ PENDING';
+document.getElementById('statusText').innerText='Please Wait...';
+document.getElementById('waitingBox').style.display='block';
+document.getElementById('timerBox').style.display='none';
+document.getElementById('deliveredBox').style.display='none';
+document.getElementById('feedbackBox').style.display='none';
+}
+if(o.status=='CONFIRMED'){
+wb.className='';wb.style.background='#ff9800';wb.style.color='#000';
+wb.innerText='✅ CONFIRMED - 15-20 Min - Tap To See Status - Order: '+o.id;
+document.getElementById('statusTitle').innerText='✅ CONFIRMED';
+document.getElementById('statusText').innerText='Order Making...';
+document.getElementById('waitingBox').style.display='none';
+document.getElementById('timerBox').style.display='block';
+document.getElementById('deliveredBox').style.display='none';
+document.getElementById('feedbackBox').style.display='none';
+}
+if(o.status=='DELIVERED'){
+wb.innerText='🛵 DELIVERED - Tap For Feedback - Order: '+o.id;
+wb.className='delivered';
+document.getElementById('statusTitle').innerText='🛵 DELIVERED';
+document.getElementById('statusText').innerText='Enjoy!';
+document.getElementById('waitingBox').style.display='none';
+document.getElementById('timerBox').style.display='none';
+document.getElementById('deliveredBox').style.display='block';
+document.getElementById('feedbackBox').style.display='block';
+}
+document.getElementById('orderIdShow').innerText='Order ID: '+o.id;
+}
+// Har 2 Sec Me Status Check Karo - Menu Par Hi Update Hoga
+function startOrderWatcher(){
+setInterval(()=>{
+if(!currentOrderId) return;
+let o=JSON.parse(localStorage.getItem('order_'+currentOrderId)||'{}');
+if(!o.id) return;
+updateWaitingBar(o);
+// Delivered Ho Gaya To Bhi Patti Dikhao - Feedback Ke Liye
+// Jab Customer Feedback De De Ya Page Dobara Khole To Clear Hoga
+},2000);
+}
 function sendOrder(){
 let subtotal=window._subtotal||0;let tax=window._tax||0;let total=window._grand||0;let taxRate=getTaxRate();
 let itemsText="";
@@ -168,8 +212,10 @@ if(total==0){alert('Add Something First');return;}
 let sender=document.getElementById('senderNum').value||'-';
 if(payMethod=='JazzCash' && !(sender.length==11 && sender.startsWith('03'))){alert('Invalid Number - JazzCash No Must Be 11 Digit, Start With 03');checkNum();return;}
 if(payMethod=='Bank' && sender.length!=14){alert('Invalid Number - Bank Account No Must Be 14 Digit');checkNum();return;}
-if(payMethod=='Cash' || payMethod=='Card') sender='-';
+if(payMethod=='Cash') sender='-';
 orderId="KORA-"+Math.floor(1000+Math.random()*9000);
+currentOrderId=orderId;
+localStorage.setItem('kora_current_order', orderId);
 let order={id:orderId,table:table,total:total,subtotal:subtotal,tax:tax,taxRate:taxRate,pay:payMethod,sender:sender,items:itemsText,status:'PENDING',time:new Date().toLocaleTimeString(),date:new Date().toLocaleDateString(),feedback:'',rating:0};
 localStorage.setItem('order_'+orderId, JSON.stringify(order));
 let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');all.push(order);localStorage.setItem('kora_all_orders', JSON.stringify(all));
@@ -178,38 +224,9 @@ let adminLink=site+'admin.html?order='+orderId;
 let msg='*NEW ORDER - '+orderId+'*%0A*Table:* '+table+'%0A*Items:* '+itemsText+'%0A*Subtotal: Rs '+subtotal+'*%0A*Sales Tax ('+taxRate+'%): Rs '+tax+'*%0A*Total: Rs '+total+'*%0A*Payment:* '+payMethod+'%0A*Sender No:* '+sender+'%0A*Status:* PENDING%0A%0A*Admin Link:*%0A'+adminLink;
 document.getElementById('orderIdShow').innerText='Order ID: '+orderId;
 document.getElementById('statusBox').style.display='block';
-document.getElementById('statusTitle').innerText='⏳ PENDING';
-document.getElementById('statusText').innerText='Please Wait...';
-document.getElementById('waitingBox').style.display='block';
-document.getElementById('timerBox').style.display='none';
-document.getElementById('deliveredBox').style.display='none';
-document.getElementById('feedbackBox').style.display='none';
-document.getElementById('feedbackThanks').style.display='none';
-let wb=document.getElementById('waitingBar');
-wb.style.display='block';wb.className='';
-wb.innerText='⏳ WAITING - 15-20 Min - Tap To See Status';
+updateWaitingBar(order);
 cart={};showCart();
-let check=setInterval(()=>{
-let o=JSON.parse(localStorage.getItem('order_'+orderId)||'{}');
-if(o.status=='CONFIRMED'){
-document.getElementById('statusTitle').innerText='✅ CONFIRMED';
-document.getElementById('statusText').innerText='Order Making...';
-document.getElementById('waitingBox').style.display='none';
-document.getElementById('timerBox').style.display='block';
-wb.innerText='✅ CONFIRMED - 15-20 Min - Tap To See Status';
-}
-if(o.status=='DELIVERED'){
-document.getElementById('statusTitle').innerText='🛵 DELIVERED';
-document.getElementById('statusText').innerText='Enjoy!';
-document.getElementById('waitingBox').style.display='none';
-document.getElementById('timerBox').style.display='none';
-document.getElementById('deliveredBox').style.display='block';
-document.getElementById('feedbackBox').style.display='block';
-wb.innerText='🛵 DELIVERED - Tap For Feedback';
-wb.className='delivered';
-clearInterval(check);
-}
-},2000);
+startOrderWatcher();
 window.open('https://wa.me/'+WHATSAPP_NUMBER+'?text='+msg,'_blank');
 }
 function sendFeedback(emoji, btnId){
@@ -233,6 +250,17 @@ let msg='*RATING - '+orderId+'*%0A*Table:* '+table+'%0A*Rating:* '+stars+' / 5 S
 window.open('https://wa.me/'+WHATSAPP_NUMBER+'?text='+msg,'_blank');
 }
 showMenu();showCart();
+// Page Khulte Hi Purana Order Check Karo - Agar Delivered Nahi Hua To Patti Dikhao
+if(currentOrderId){
+let o=JSON.parse(localStorage.getItem('order_'+currentOrderId)||'{}');
+if(o.id){
+orderId=currentOrderId;
+updateWaitingBar(o);
+startOrderWatcher();
+// Agar Delivered Ho Gaya To Status Box Khol Do - Feedback Ke Liye
+if(o.status=='DELIVERED'){ openStatus(); }
+}
+}
 </script>
 </body>
 </html>
