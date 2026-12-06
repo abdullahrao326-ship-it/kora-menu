@@ -28,15 +28,37 @@ input.error{border:3px solid #ff4444}
 #waitingBar{display:none;position:fixed;top:0;left:0;right:0;background:#ff9800;color:#000;padding:10px;text-align:center;font-weight:bold;z-index:100;font-size:14px}
 #waitingBar.delivered{background:#25D366;color:#fff}
 .rateRow{background:#333;padding:10px;border-radius:8px;margin:8px 0;text-align:left}
-.rateRow b{font-size:14px}
 .orderBill{background:#fff;color:#000;padding:12px;border-radius:10px;margin:12px 0;text-align:left;font-family:monospace;font-size:14px}
 .orderBill h4{text-align:center;margin:0 0 8px 0}
+.reviewBox{background:#222;padding:14px;border-radius:10px;margin:18px 0}
+.reviewItem{background:#333;padding:10px;border-radius:8px;margin:8px 0;text-align:left;font-size:14px}
+/* WELCOME AD - 3 SEC */
+#welcomeAd{position:fixed;top:0;left:0;right:0;bottom:0;background:#000;z-index:9999;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px}
+#welcomeAd h1{color:#ffd700;font-size:36px;margin:10px 0;line-height:1.2}
+#welcomeAd p{color:#fff;font-size:16px}
 </style>
 </head>
 <body>
+
+<!-- WELCOME AD - QR SE KHOLO TO 3 SEC AYEGA -->
+<div id="welcomeAd">
+<div style="font-size:60px">🍔</div>
+<h1>WELCOME TO<br>KORA RESTAURANT</h1>
+<p>Best Taste In Town 😋<br>Order Karo, Enjoy Karo!</p>
+<p style="color:#d4a017;font-weight:bold">Loading Menu...</p>
+</div>
+
 <div id="waitingBar" onclick="openStatus()">⏳ WAITING - 15-20 Min - Tap To See Status</div>
 
 <div class="top">KORA 🍔 <br><span id="tableShow">Table: -</span></div>
+
+<!-- REVIEWS - SAB KO DIKHEGA -->
+<div class="reviewBox">
+<h3 style="margin:0;text-align:center">⭐ Customer Reviews</h3>
+<p style="text-align:center;margin:6px 0"><b id="avgRating" style="color:#ffd700;font-size:20px">⭐ 0.0 / 5</b> <span id="totalReviews" style="color:#aaa;font-size:13px">(0 Reviews)</span></p>
+<div id="reviewList"><p style="text-align:center;color:#aaa;font-size:13px">Abhi Koi Review Nahi - Pehla Review Tum Do!</p></div>
+</div>
+
 <div id="menu"></div>
 <div class="cart">
 <h3>Your Order</h3>
@@ -59,31 +81,25 @@ input.error{border:3px solid #ff4444}
 <div id="statusBox">
 <h1 id="statusTitle" style="color:#ffd700">PENDING</h1>
 <p id="statusText">Please Wait...</p>
-
 <div id="timerBox" style="display:none;background:#222;padding:15px;border-radius:10px;margin:15px 0">
 <b>✅ CONFIRMED</b><br>
 <div style="font-size:42px;color:#ffd700;font-weight:bold">15 - 20 Min</div>
 <p>Order Making... Please Wait</p>
 </div>
-
 <div id="waitingBox" style="display:block;background:#222;padding:15px;border-radius:10px;margin:15px 0">
 <b>⏳ WAITING</b><br>
 <div style="font-size:42px;color:#ffd700;font-weight:bold">15 - 20 Min</div>
 <p>Your Order Is In Queue...</p>
 </div>
-
-<!-- CUSTOMER KA APNA ORDER + BILL -->
 <div id="myOrderBill" class="orderBill" style="display:none"></div>
-
 <div id="deliveredBox" style="display:none;background:#222;padding:15px;border-radius:10px;margin:15px 0">
 <b style="color:#2196F3;font-size:22px">🛵 DELIVERED</b><br><p>Enjoy!</p>
 </div>
 
-<!-- NAYA FEEDBACK - 3 RATING EK SATH, EK BAAR WHATSAPP -->
+<!-- SIRF EK RATING - EK DAFA -->
 <div id="feedbackBox" style="display:none;background:#222;padding:15px;border-radius:10px;margin:15px 0;text-align:left">
 <h3 style="margin:0;text-align:center">How Was Everything? 😋</h3>
-<p style="font-size:13px;color:#aaa;text-align:center">Sab Select Karo, Phir Ek Baar Submit Karo</p>
-
+<p style="font-size:13px;color:#aaa;text-align:center">Ek Dafa Rating Do - Dobara Nahi Mangega</p>
 <p style="text-align:center"><b>How Was Food?</b></p>
 <div style="display:flex;justify-content:space-around">
 <span class="emojiBtn" id="emo1" onclick="selectEmoji('😍','emo1')">😍</span>
@@ -92,39 +108,17 @@ input.error{border:3px solid #ff4444}
 <span class="emojiBtn" id="emo4" onclick="selectEmoji('😐','emo4')">😐</span>
 <span class="emojiBtn" id="emo5" onclick="selectEmoji('😡','emo5')">😡</span>
 </div>
-
 <div class="rateRow">
-<b>🍔 Food Rating:</b><br>
-<span class="starBtn" data-group="food" onclick="setRate('food',1,this)">★</span>
-<span class="starBtn" data-group="food" onclick="setRate('food',2,this)">★</span>
-<span class="starBtn" data-group="food" onclick="setRate('food',3,this)">★</span>
-<span class="starBtn" data-group="food" onclick="setRate('food',4,this)">★</span>
-<span class="starBtn" data-group="food" onclick="setRate('food',5,this)">★</span>
-<span id="foodText" style="color:#ffd700;font-weight:bold;margin-left:6px"></span>
+<b>⭐ Your Rating:</b><br>
+<span class="starBtn" data-group="main" onclick="setRate(1,this)">★</span>
+<span class="starBtn" data-group="main" onclick="setRate(2,this)">★</span>
+<span class="starBtn" data-group="main" onclick="setRate(3,this)">★</span>
+<span class="starBtn" data-group="main" onclick="setRate(4,this)">★</span>
+<span class="starBtn" data-group="main" onclick="setRate(5,this)">★</span>
+<span id="mainText" style="color:#ffd700;font-weight:bold;margin-left:6px"></span>
 </div>
-
-<div class="rateRow">
-<b>🙋 Service Rating:</b><br>
-<span class="starBtn" data-group="service" onclick="setRate('service',1,this)">★</span>
-<span class="starBtn" data-group="service" onclick="setRate('service',2,this)">★</span>
-<span class="starBtn" data-group="service" onclick="setRate('service',3,this)">★</span>
-<span class="starBtn" data-group="service" onclick="setRate('service',4,this)">★</span>
-<span class="starBtn" data-group="service" onclick="setRate('service',5,this)">★</span>
-<span id="serviceText" style="color:#ffd700;font-weight:bold;margin-left:6px"></span>
-</div>
-
-<div class="rateRow">
-<b>� restaurant / Restaurant Rating:</b><br>
-<span class="starBtn" data-group="rest" onclick="setRate('rest',1,this)">★</span>
-<span class="starBtn" data-group="rest" onclick="setRate('rest',2,this)">★</span>
-<span class="starBtn" data-group="rest" onclick="setRate('rest',3,this)">★</span>
-<span class="starBtn" data-group="rest" onclick="setRate('rest',4,this)">★</span>
-<span class="starBtn" data-group="rest" onclick="setRate('rest',5,this)">★</span>
-<span id="restText" style="color:#ffd700;font-weight:bold;margin-left:6px"></span>
-</div>
-
-<button style="width:100%;padding:14px;font-size:16px;margin-top:10px;background:#25D366" onclick="submitFeedback()">Submit Feedback ✅ - Ek Baar Bhejega</button>
-<p id="feedbackThanks" style="display:none;color:#25D366;font-weight:bold;margin-top:10px;text-align:center">Thanks! Feedback Admin Ko Bhej Diya ❤️</p>
+<button id="submitBtn" style="width:100%;padding:14px;font-size:16px;margin-top:10px;background:#25D366" onclick="submitFeedback()">Submit Review ✅ - Ek Baar</button>
+<p id="feedbackThanks" style="display:none;color:#25D366;font-weight:bold;margin-top:10px;text-align:center">Thanks! Review Website Par Show Ho Gaya ❤️</p>
 </div>
 
 <p id="orderIdShow" style="color:#aaa;font-size:13px"></p>
@@ -143,10 +137,36 @@ let currentOrderId=localStorage.getItem('kora_current_order')||null;
 let params=new URLSearchParams(location.search);
 let table=params.get('table')||'Takeaway';
 document.getElementById('tableShow').innerText='Table: '+table;
-
-// --- FEEDBACK KE LIYE NAYE VARIABLES - WHATSAPP BAR BAR NAHI JAYEGA ---
 let selEmoji='';
-let rateFood=0, rateService=0, rateRest=0;
+let mainRating=0;
+let feedbackDone=false;
+
+// --- WELCOME AD - 3 SEC BAAD GAYAB ---
+setTimeout(()=>{ document.getElementById('welcomeAd').style.display='none'; },3000);
+
+// --- REVIEWS WEBSITE PAR SHOW KARO ---
+function loadReviews(){
+let revs=JSON.parse(localStorage.getItem('kora_all_reviews')||'[]');
+// Purane Orders Se Bhi Rating Uthao
+let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
+all.forEach(o=>{ if(o.rating>0 && !revs.find(r=>r.orderId==o.id)){ revs.push({orderId:o.id, table:o.table, emoji:o.feedback||'⭐', rating:o.rating, time:o.time||''}); } });
+if(revs.length==0){
+document.getElementById('avgRating').innerText='⭐ 0.0 / 5';
+document.getElementById('totalReviews').innerText='(0 Reviews)';
+document.getElementById('reviewList').innerHTML='<p style="text-align:center;color:#aaa;font-size:13px">Abhi Koi Review Nahi - Pehla Review Tum Do!</p>';
+return;
+}
+let sum=0; revs.forEach(r=> sum+=r.rating);
+let avg=(sum/revs.length).toFixed(1);
+document.getElementById('avgRating').innerText='⭐ '+avg+' / 5';
+document.getElementById('totalReviews').innerText='('+revs.length+' Reviews)';
+let h='';
+revs.slice().reverse().slice(0,5).forEach(r=>{
+let stars='⭐'.repeat(r.rating);
+h+='<div class="reviewItem">'+(r.emoji||'⭐')+' <b>'+stars+'</b> <span style="color:#aaa;font-size:12px">Table: '+(r.table||'-')+'</span><br><small style="color:#aaa">'+(r.time||'')+'</small></div>';
+});
+document.getElementById('reviewList').innerHTML=h;
+}
 
 function setPay(m){
 payMethod=m;
@@ -199,26 +219,16 @@ window._subtotal=subtotal;window._tax=tax;window._grand=grandTotal;setPay(payMet
 }
 function closeStatus(){document.getElementById('statusBox').style.display='none';}
 function openStatus(){document.getElementById('statusBox').style.display='block';}
-
-// --- CUSTOMER KA BILL BANAO ---
 function showMyBill(o){
 let box=document.getElementById('myOrderBill');
 if(!o.id){ box.style.display='none'; return; }
 let sub=o.subtotal||0, tax=o.tax||0, total=o.total||0, rate=o.taxRate||0;
 box.style.display='block';
-box.innerHTML='<h4>🧾 YOUR ORDER - '+o.id+'</h4>'+
-'Table: '+o.table+'<br>'+
-'Items: '+o.items+'<br><hr>'+
-'Subtotal: Rs '+sub+'<br>'+
-'Sales Tax ('+rate+'% - '+o.pay+'): Rs '+tax+'<br>'+
-'<b>Total Bill: Rs '+total+'</b><br>'+
-'Payment: '+o.pay;
+box.innerHTML='<h4>🧾 YOUR ORDER - '+o.id+'</h4>Table: '+o.table+'<br>Items: '+o.items+'<br><hr>Subtotal: Rs '+sub+'<br>Sales Tax ('+rate+'% - '+o.pay+'): Rs '+tax+'<br><b>Total Bill: Rs '+total+'</b><br>Payment: '+o.pay;
 }
-
 function updateWaitingBar(o){
 let wb=document.getElementById('waitingBar');
-wb.style.display='block';
-showMyBill(o);
+wb.style.display='block'; showMyBill(o);
 if(o.status=='PENDING'){
 wb.className='';wb.style.background='#ff9800';wb.style.color='#000';
 wb.innerText='⏳ WAITING - 15-20 Min - Tap To See Your Order - '+o.id;
@@ -248,16 +258,14 @@ document.getElementById('waitingBox').style.display='none';
 document.getElementById('timerBox').style.display='none';
 document.getElementById('deliveredBox').style.display='block';
 document.getElementById('feedbackBox').style.display='block';
+// Agar Pehle Se Rating De Chuka Hai To Dobara Na Mango
+let old=JSON.parse(localStorage.getItem('order_'+o.id)||'{}');
+if(old.rating>0){ feedbackDone=true; document.getElementById('feedbackThanks').style.display='block'; document.getElementById('submitBtn').innerText='Review Already Diya ✅'; document.getElementById('submitBtn').disabled=true; }
 }
 document.getElementById('orderIdShow').innerText='Order ID: '+o.id;
 }
 function startOrderWatcher(){
-setInterval(()=>{
-if(!currentOrderId) return;
-let o=JSON.parse(localStorage.getItem('order_'+currentOrderId)||'{}');
-if(!o.id) return;
-updateWaitingBar(o);
-},2000);
+setInterval(()=>{ if(!currentOrderId) return; let o=JSON.parse(localStorage.getItem('order_'+currentOrderId)||'{}'); if(!o.id) return; updateWaitingBar(o); loadReviews(); },2000);
 }
 function sendOrder(){
 let subtotal=window._subtotal||0;let tax=window._tax||0;let total=window._grand||0;let taxRate=getTaxRate();
@@ -271,7 +279,7 @@ if(payMethod=='Cash') sender='-';
 orderId="KORA-"+Math.floor(1000+Math.random()*9000);
 currentOrderId=orderId;
 localStorage.setItem('kora_current_order', orderId);
-let order={id:orderId,table:table,total:total,subtotal:subtotal,tax:tax,taxRate:taxRate,pay:payMethod,sender:sender,items:itemsText,status:'PENDING',time:new Date().toLocaleTimeString(),date:new Date().toLocaleDateString(),feedback:'',rating:0,foodRating:0,serviceRating:0,restRating:0};
+let order={id:orderId,table:table,total:total,subtotal:subtotal,tax:tax,taxRate:taxRate,pay:payMethod,sender:sender,items:itemsText,status:'PENDING',time:new Date().toLocaleTimeString(),date:new Date().toLocaleDateString(),feedback:'',rating:0};
 localStorage.setItem('order_'+orderId, JSON.stringify(order));
 let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');all.push(order);localStorage.setItem('kora_all_orders', JSON.stringify(all));
 let site=location.origin+location.pathname.replace('index.html','');
@@ -284,42 +292,43 @@ cart={};showCart();
 startOrderWatcher();
 window.open('https://wa.me/'+WHATSAPP_NUMBER+'?text='+msg,'_blank');
 }
-
-// --- NAYA FEEDBACK SYSTEM - SIRF SELECT KARO, WHATSAPP NAHI JAYEGA ---
 function selectEmoji(e, btnId){
+if(feedbackDone) return;
 selEmoji=e;
 document.querySelectorAll('.emojiBtn').forEach(b=>b.classList.remove('selected'));
 document.getElementById(btnId).classList.add('selected');
 }
-function setRate(type, val, el){
-if(type=='food'){ rateFood=val; document.getElementById('foodText').innerText=val+' / 5'; }
-if(type=='service'){ rateService=val; document.getElementById('serviceText').innerText=val+' / 5'; }
-if(type=='rest'){ rateRest=val; document.getElementById('restText').innerText=val+' / 5'; }
-let group=document.querySelectorAll('[data-group="'+type+'"]');
+function setRate(val, el){
+if(feedbackDone) return;
+mainRating=val;
+document.getElementById('mainText').innerText=val+' / 5';
+let group=document.querySelectorAll('[data-group="main"]');
 group.forEach((b,i)=>{ if(i<val) b.classList.add('selected'); else b.classList.remove('selected'); });
 }
 function submitFeedback(){
-if(!selEmoji && !rateFood && !rateService && !rateRest){ alert('Pehle Kuch Select Karo - Emoji Ya Rating'); return; }
+if(feedbackDone){ alert('Tum Pehle Hi Review De Chuke Ho!'); return; }
+if(!selEmoji && !mainRating){ alert('Pehle Emoji Ya Star Select Karo'); return; }
 let o=JSON.parse(localStorage.getItem('order_'+orderId)||'{}');
-o.feedback=selEmoji; o.rating=rateFood; o.foodRating=rateFood; o.serviceRating=rateService; o.restRating=rateRest;
+o.feedback=selEmoji; o.rating=mainRating;
 localStorage.setItem('order_'+orderId, JSON.stringify(o));
 let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
-all=all.map(x=> x.id==orderId ? {...x, feedback:selEmoji, rating:rateFood, foodRating:rateFood, serviceRating:rateService, restRating:rateRest} : x);
+all=all.map(x=> x.id==orderId ? {...x, feedback:selEmoji, rating:mainRating} : x);
 localStorage.setItem('kora_all_orders', JSON.stringify(all));
+let revs=JSON.parse(localStorage.getItem('kora_all_reviews')||'[]');
+revs.push({orderId:orderId, table:table, emoji:selEmoji, rating:mainRating, time:new Date().toLocaleTimeString()});
+localStorage.setItem('kora_all_reviews', JSON.stringify(revs));
+feedbackDone=true;
 document.getElementById('feedbackThanks').style.display='block';
-// SIRF AB EK BAAR WHATSAPP JAYEGA
-let msg='*FEEDBACK - '+orderId+'*%0A*Table:* '+table+'%0A*Food Emoji:* '+(selEmoji||'Not Given')+'%0A*Food Rating:* '+rateFood+' / 5%0A*Service Rating:* '+rateService+' / 5%0A*Restaurant Rating:* '+rateRest+' / 5';
+document.getElementById('submitBtn').innerText='Review Diya ✅ - Thanks!';
+document.getElementById('submitBtn').disabled=true;
+loadReviews();
+let msg='*REVIEW - '+orderId+'*%0A*Table:* '+table+'%0A*Emoji:* '+(selEmoji||'Not Given')+'%0A*Rating:* '+mainRating+' / 5';
 window.open('https://wa.me/'+WHATSAPP_NUMBER+'?text='+msg,'_blank');
 }
-showMenu();showCart();
+showMenu();showCart();loadReviews();
 if(currentOrderId){
 let o=JSON.parse(localStorage.getItem('order_'+currentOrderId)||'{}');
-if(o.id){
-orderId=currentOrderId;
-updateWaitingBar(o);
-startOrderWatcher();
-if(o.status=='DELIVERED'){ openStatus(); }
-}
+if(o.id){ orderId=currentOrderId; updateWaitingBar(o); startOrderWatcher(); if(o.status=='DELIVERED'){ openStatus(); } }
 }
 </script>
 </body>
