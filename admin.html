@@ -1,295 +1,117 @@
 <!DOCTYPE html>
 <html>
-<head><meta name="viewport" content="width=device-width, initial-scale=1"><title>KORA Admin</title>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KORA Admin</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "TUMHARI_KEY_YAHAN",
+  authDomain: "kora.firebaseapp.com",
+  databaseURL: "https://kora-default-rtdb.firebaseio.com",
+  projectId: "kora",
+};
+firebase.initializeApp(firebaseConfig);
+let db = firebase.database();
+</script>
 <style>
-body{background:#111;color:#fff;font-family:sans-serif;padding:12px;margin:0}
-.top{background:#d4a017;color:#000;padding:12px;border-radius:10px;text-align:center;font-weight:bold;font-size:18px}
-.tabs{display:flex;gap:8px;margin:14px 0}
-.tabs button{flex:1;padding:13px;border-radius:10px;font-size:15px;font-weight:bold;background:#333;color:#fff;border:none}
-.tabs button.active{background:#d4a017;color:#000}
-input{width:100%;padding:11px;border-radius:8px;border:none;margin:6px 0;font-size:15px;box-sizing:border-box}
-.card{background:#222;padding:14px;border-radius:10px;margin:10px 0}
-.btn{width:100%;padding:13px;border:none;border-radius:8px;font-weight:bold;font-size:15px;background:#d4a017;margin-top:6px}
-.btnGreen{background:#25D366}
-.btnBlue{background:#2196F3;color:#fff}
-.btnRed{background:#ff4444;color:#fff}
-.btnGrey{background:#555;color:#fff}
-.btnOrange{background:#ff9800;color:#000}
-.bill{background:#fff;color:#000;padding:14px;border-radius:10px;margin:12px 0;font-family:monospace}
-.bill h3{text-align:center;margin:0 0 5px 0}
-.bill .center{text-align:center;font-size:12px}
-.bill table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
-.bill th{border-bottom:1px dashed #000;text-align:left;padding:4px 2px}
-.bill td{padding:4px 2px;border-bottom:1px dotted #ccc}
-.bill .tot{font-weight:bold;font-size:16px;text-align:right}
-.off{opacity:0.6}
-.dash{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0}
-.dashBox{background:#222;padding:12px;border-radius:10px;text-align:center}
-.dashBox b{font-size:22px;color:#ffd700;display:block}
-.dashBox small{color:#aaa}
-.tableBox{background:#222;padding:12px;border-radius:10px;margin:10px 0}
-.tableBox table{width:100%;border-collapse:collapse;font-size:14px}
-.tableBox th,.tableBox td{padding:6px;text-align:left;border-bottom:1px solid #444}
-.tableBox th{color:#ffd700}
-#pinBox{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.85);z-index:999;justify-content:center;align-items:center}
-.pinCard{background:#222;padding:22px;border-radius:14px;width:85%;max-width:320px;text-align:center}
-.pinCard input{text-align:center;font-size:24px;letter-spacing:8px;font-weight:bold}
+body{background:#111;color:#fff;font-family:sans-serif;padding:12px;text-transform:uppercase}
+.top{background:#d4a017;color:#000;padding:14px;border-radius:10px;text-align:center;font-weight:bold;font-size:20px}
+.card{background:#222;padding:14px;border-radius:10px;margin:12px 0;border:2px solid #444}
+.card.pending{border-color:#ff9800}
+.card.confirmed{border-color:#25D366}
+.card.delivered{border-color:#2196F3}
+button{background:#d4a017;border:none;padding:10px 14px;border-radius:8px;font-weight:bold;margin:4px 4px 4px 0;text-transform:uppercase}
+button.green{background:#25D366}
+button.blue{background:#2196F3;color:#fff}
+button.red{background:#ff4444;color:#fff}
+button.black{background:#000;color:#ffd700}
+input,select{width:100%;padding:10px;border-radius:8px;border:none;margin:6px 0;box-sizing:border-box;text-transform:uppercase}
+.section{background:#222;padding:14px;border-radius:10px;margin:12px 0}
 </style>
 </head>
 <body>
-<div class="top">KORA - ADMIN 🍔</div>
-<div class="tabs">
-<button id="tabMenuBtn" class="active" onclick="showTab('menu')">📋 Menu</button>
-<button id="tabOrderBtn" onclick="showTab('orders')">🧾 Orders <span id="orderCount"></span></button>
-</div>
+<div class="top">KORA ADMIN 🍔<br><span style="font-size:13px">KISI BHI DEVICE SE - LIVE ORDERS</span></div>
 
-<div id="menuTab">
-<div class="card" style="border:2px solid #d4a017">
-<h3 style="margin:0">🧾 Govt Sales Tax Settings</h3>
-<p style="font-size:12px;color:#aaa;margin:4px 0">Govt Rate Badle To Yahan Se Badlo - Customer Ko Khud Lag Jayega</p>
-<label style="font-size:13px">Cash Tax %</label>
-<input id="taxCash" type="number" value="15">
-<label style="font-size:13px">JazzCash / Bank Tax %</label>
-<input id="taxOnline" type="number" value="8">
-<button class="btn btnGreen" onclick="saveTax()">Save Tax Rates</button>
-</div>
-
-<h3>Add Item</h3>
-<div class="card">
-<input id="cat" placeholder="Category">
-<input id="name" placeholder="Item Name">
-<input id="price" type="number" placeholder="Price">
-<input id="desc" placeholder="Description">
-<button class="btn" onclick="addItem()">+ ADD ITEM</button>
-</div>
-<h3>Menu List</h3>
+<div class="section">
+<h3 style="margin:0">➕ ADD NEW ITEM</h3>
+<input id="newCat" placeholder="CATEGORY - PIZZA / BURGER">
+<input id="newName" placeholder="ITEM NAME">
+<input id="newPrice" type="number" placeholder="PRICE">
+<input id="newDesc" placeholder="DESCRIPTION">
+<button class="green" onclick="addItem()">Add Item ✅</button>
 <div id="menuList"></div>
 </div>
 
-<div id="ordersTab" style="display:none">
-<h3>Dashboard</h3>
-<div class="dash">
-<div class="dashBox"><small>Total Orders</small><b id="totalOrders">0</b></div>
-<div class="dashBox"><small>Total Payment</small><b id="totalPayment">Rs 0</b></div>
-<div class="dashBox"><small>Delivered</small><b id="totalDelivered">0</b></div>
-</div>
-<div class="dash">
-<div class="dashBox"><small>Pending</small><b id="totalPending" style="color:#ff9800">0</b></div>
-<div class="dashBox"><small>Confirmed</small><b id="totalConfirmed" style="color:#25D366">0</b></div>
-<div class="dashBox"><small>Cash / Jazz / Bank</small><b id="paySplit" style="font-size:14px">-</b></div>
-</div>
-<div class="dash">
-<div class="dashBox"><small>Total Tax Collected</small><b id="totalTax" style="font-size:16px">Rs 0</b></div>
-</div>
-<h3>Table Wise Count</h3>
-<div id="tableWise"></div>
-<h3>Orders - Bill Wise</h3>
-<div id="orderList"></div>
-<button class="btn btnGrey" onclick="loadOrders()">🔄 Refresh</button>
+<div class="section">
+<h3 style="margin:0">💰 TAX SETTINGS</h3>
+CASH TAX % <input id="taxCash" type="number" value="15">
+ONLINE TAX % <input id="taxOnline" type="number" value="8">
+<button onclick="saveTax()">Save Tax ✅</button>
 </div>
 
-<div id="pinBox">
-<div class="pinCard">
-<h3 style="margin:0">🔐 Enter PIN</h3>
-<p style="color:#aaa;font-size:13px">4 Digit PIN - Delete Ke Liye</p>
-<input id="pinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••">
-<div id="pinErr" style="color:#ff4444;font-size:13px;font-weight:bold;display:none">Wrong PIN - Try Again</div>
-<button class="btn btnRed" onclick="checkPin()">🗑️ Confirm Delete</button>
-<button class="btn btnGrey" onclick="closePin()">Cancel</button>
-</div>
-</div>
+<h2>📦 LIVE ORDERS (<span id="count">0</span>)</h2>
+<div id="orders"><p>Loading Orders...</p></div>
 
 <script>
-let DELETE_PIN="9090";
-let pendingDeleteId=null;
-let items=JSON.parse(localStorage.getItem('kora_menu')||'[]');
-
-// --- GOVT TAX - CARD HATA DIYA, SIRF CASH / ONLINE ---
-function loadTaxSettings(){
-let t=JSON.parse(localStorage.getItem('kora_tax_rates')||'{"cash":15,"online":8}');
-if(document.getElementById('taxCash')) document.getElementById('taxCash').value=t.cash;
-if(document.getElementById('taxOnline')) document.getElementById('taxOnline').value=t.online;
-return t;
-}
-function saveTax(){
-let t={cash:parseFloat(document.getElementById('taxCash').value)||15, online:parseFloat(document.getElementById('taxOnline').value)||8};
-localStorage.setItem('kora_tax_rates', JSON.stringify(t));
-alert('Tax Save Ho Gaya! Cash: '+t.cash+'% | Online: '+t.online+'%');
-}
-function getTaxRateFor(pay){
-let t=JSON.parse(localStorage.getItem('kora_tax_rates')||'{"cash":15,"online":8}');
-if(pay=='Cash') return t.cash;
-return t.online;
-}
-function calcBill(o){
-let subtotal=0;
-parseItems(o.items).forEach(it=>{ subtotal+=getPrice(it.name)*it.qty; });
-if(subtotal==0 && o.subtotal) subtotal=o.subtotal;
-let taxRate=o.taxRate||getTaxRateFor(o.pay);
-let tax=o.tax||Math.round(subtotal*taxRate/100);
-let grand=subtotal+tax;
-return {subtotal:subtotal, tax:tax, taxRate:taxRate, grand:grand};
-}
-
-function showTab(t){
-document.getElementById('menuTab').style.display=t=='menu'?'block':'none';
-document.getElementById('ordersTab').style.display=t=='orders'?'block':'none';
-document.getElementById('tabMenuBtn').className=t=='menu'?'active':'';
-document.getElementById('tabOrderBtn').className=t=='orders'?'active':'';
-if(t=='orders') loadOrders();
-}
-function saveMenu(){ localStorage.setItem('kora_menu', JSON.stringify(items)); showMenu(); }
+let allOrders={};
+function saveTax(){localStorage.setItem('kora_tax_rates',JSON.stringify({cash:parseInt(document.getElementById('taxCash').value)||15,online:parseInt(document.getElementById('taxOnline').value)||8}));alert('Tax Saved');}
 function addItem(){
-let cat=document.getElementById('cat').value.trim();
-let name=document.getElementById('name').value.trim();
-let price=parseInt(document.getElementById('price').value);
-let desc=document.getElementById('desc').value.trim();
-if(!cat||!name||!price){alert('Enter Category, Name, Price');return;}
-items.push({cat:cat,name:name,price:price,desc:desc,notAvailable:false});
-saveMenu();
-document.getElementById('name').value='';document.getElementById('price').value='';document.getElementById('desc').value='';
-alert('Item Added!');
+let cat=document.getElementById('newCat').value.trim().toUpperCase();
+let name=document.getElementById('newName').value.trim().toUpperCase();
+let price=parseInt(document.getElementById('newPrice').value);
+let desc=document.getElementById('newDesc').value.trim().toUpperCase();
+if(!cat||!name||!price){alert('Fill All');return;}
+let id='ITEM_'+Date.now();
+db.ref('menu/'+id).set({cat:cat,name:name,price:price,desc:desc,notAvailable:false});
+document.getElementById('newCat').value='';document.getElementById('newName').value='';document.getElementById('newPrice').value='';document.getElementById('newDesc').value='';
+alert('Item Added');
 }
-function delItem(i){ if(confirm('Delete This Item?')){ items.splice(i,1); saveMenu(); } }
-function toggleAvailable(i){ items[i].notAvailable=!items[i].notAvailable; saveMenu(); }
-function showMenu(){
+db.ref('menu').on('value',snap=>{let v=snap.val();let h='';if(v){Object.entries(v).forEach(([id,it])=>{h+='<div style="background:#333;padding:8px;border-radius:8px;margin:6px 0;display:flex;justify-content:space-between"><span>'+it.name+' - RS '+it.price+' - '+(it.notAvailable?'NOT AVAILABLE':'AVAILABLE')+'</span><span><button onclick="toggleItem(\''+id+'\','+(it.notAvailable?false:true)+')">Toggle</button><button class="red" onclick="deleteItem(\''+id+'\')">Delete</button></span></div>';});}document.getElementById('menuList').innerHTML=h||'No Items';});
+function toggleItem(id,cur){db.ref('menu/'+id).update({notAvailable:cur});}
+function deleteItem(id){if(confirm('Delete Item?')) db.ref('menu/'+id).remove();}
+
+db.ref('orders').on('value',snap=>{allOrders=snap.val()||{};renderOrders();});
+
+function renderOrders(){
+let arr=Object.values(allOrders).reverse();
+document.getElementById('count').innerText=arr.length;
+if(arr.length==0){document.getElementById('orders').innerHTML='<p>No Orders Yet</p>';return;}
 let h='';
-if(items.length==0) h='No Items.';
-items.forEach((it,i)=>{
-let notAv=it.notAvailable||it.soldOut||false;
-h+='<div class="card '+(notAv?'off':'')+'"><b>'+it.name+'</b> - Rs '+it.price+' '+(notAv?'<span style="color:#ff4444"> [NOT AVAILABLE]</span>':'<span style="color:#25D366"> [AVAILABLE]</span>')+'<br><small>'+it.cat+' | '+(it.desc||'')+'</small><br><br><button class="btn '+(notAv?'btnGreen':'btnOrange')+'" onclick="toggleAvailable('+i+')">'+(notAv?'✅ AVAILABLE':'⛔ NOT AVAILABLE')+'</button><button class="btn btnRed" onclick="delItem('+i+')">DELETE</button></div>';
+arr.forEach(o=>{
+h+='<div class="card '+o.status.toLowerCase()+'"><b>'+o.id+' - '+o.status+'</b><br>'+
+'TABLE: '+o.table+'<br>'+
+'NAME: '+o.custName+'<br>'+
+'ITEMS: '+o.items+'<br>'+
+'SUBTOTAL: RS '+(o.subtotal||0)+'<br>'+
+'TAX ('+(o.taxRate||0)+'%): RS '+(o.tax||0)+'<br>'+
+'<b>TOTAL: RS '+o.total+'</b><br>'+
+'PAYMENT: '+o.pay+' - SENDER: '+(o.sender||'-')+'<br>'+
+'TIME: '+(o.time||'')+' - '+(o.date||'')+'<br>'+
+(o.rating?('RATING: ⭐'.repeat(0)+o.rating+' / 5 '+(o.feedback||'')+'<br>'):'')+
+'<button class="green" onclick="setStatus(\''+o.id+'\',\'CONFIRMED\')">✅ Confirm</button>'+
+'<button class="blue" onclick="setStatus(\''+o.id+'\',\'DELIVERED\')">🛵 Delivered</button>'+
+'<button class="black" onclick="printBill(\''+o.id+'\')">🖨️ Print Bill</button>'+
+'<button class="red" onclick="deleteOrder(\''+o.id+'\')">🗑️ Delete</button>'+
+'</div>';
 });
-document.getElementById('menuList').innerHTML=h;
+document.getElementById('orders').innerHTML=h;
 }
-function parseItems(itemsText){
-let map={};
-if(!itemsText) return [];
-itemsText.split(',').forEach(part=>{
-part=part.trim(); if(!part) return;
-let m=part.match(/^(\d+)x\s+(.+)$/);
-if(m){ let qty=parseInt(m[1]); let name=m[2].trim();
-if(map[name]) map[name].qty+=qty; else map[name]={name:name,qty:qty};
+function setStatus(id,status){db.ref('orders/'+id).update({status:status});}
+function deleteOrder(id){
+if(!confirm('IS ORDER KO DELETE KARNA HAI? ISKI RATING BHI DELETE HO JAYEGI')) return;
+db.ref('orders/'+id).remove();
+db.ref('reviews/'+id).remove();
+alert('ORDER + RATING DELETE HO GAYI');
 }
-});
-return Object.values(map);
+function printBill(orderId){
+let o=allOrders[orderId];
+if(!o){alert('Order Not Found');return;}
+let w=window.open('','_blank');
+w.document.write('<html><head><title>Bill - '+o.id+'</title><style>body{font-family:monospace;padding:20px}h2{text-align:center}td{padding:6px;border-bottom:1px dashed #000}.total{font-weight:bold;font-size:20px}@media print{button{display:none}}</style></head><body><h2>KORA RESTAURANT</h2><p style="text-align:center">BEST TASTE IN TOWN</p><hr><b>ORDER ID:</b> '+o.id+'<br><b>TABLE:</b> '+o.table+'<br><b>NAME:</b> '+o.custName+'<br><b>DATE:</b> '+(o.date||'')+' - '+(o.time||'')+'<br><hr><b>ITEMS:</b><br>'+o.items+'<hr>SUBTOTAL: RS '+(o.subtotal||0)+'<br>SALES TAX ('+(o.taxRate||0)+'%): RS '+(o.tax||0)+'<br><b class="total">TOTAL BILL: RS '+o.total+'</b><br>PAYMENT: '+o.pay+'<br>SENDER: '+(o.sender||'-')+'<br><hr><p style="text-align:center">THANK YOU - VISIT AGAIN!</p><button onclick="window.print()" style="width:100%;padding:14px;font-size:18px;background:#000;color:#fff">🖨️ PRINT NOW</button></body></html>');
+w.document.close();
 }
-function getPrice(name){
-let f=items.find(i=>i.name.toLowerCase()==name.toLowerCase());
-return f?f.price:0;
-}
-function loadOrders(){
-let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
-let pending=all.filter(o=>o.status=='PENDING' || o.status=='CONFIRMED');
-document.getElementById('orderCount').innerText=pending.length>0?'('+pending.length+')':'';
-let totalPay=0; let totalTaxAll=0; let delCount=0; let pendCount=0; let confCount=0;
-let cash=0, jazz=0, bank=0;
-let byTable={};
-all.forEach(o=>{
-let b=calcBill(o);
-let finalTotal=b.grand;
-totalPay+=finalTotal;
-totalTaxAll+=b.tax;
-if(o.status=='DELIVERED') delCount++;
-if(o.status=='PENDING') pendCount++;
-if(o.status=='CONFIRMED') confCount++;
-if(o.pay=='Cash') cash++;
-if(o.pay=='JazzCash') jazz++;
-if(o.pay=='Bank') bank++;
-if(!byTable[o.table]) byTable[o.table]={count:0, total:0};
-byTable[o.table].count++;
-byTable[o.table].total+=finalTotal;
-});
-document.getElementById('totalOrders').innerText=all.length;
-document.getElementById('totalPayment').innerText='Rs '+totalPay;
-document.getElementById('totalTax').innerText='Rs '+totalTaxAll;
-document.getElementById('totalDelivered').innerText=delCount;
-document.getElementById('totalPending').innerText=pendCount;
-document.getElementById('totalConfirmed').innerText=confCount;
-document.getElementById('paySplit').innerText='Cash '+cash+' / Jazz '+jazz+' / Bank '+bank;
-if(all.length==0){
-document.getElementById('tableWise').innerHTML='No Orders.';
-}else{
-let th='<div class="tableBox"><table><tr><th>Table</th><th>Orders Count</th><th>Total Payment</th></tr>';
-Object.keys(byTable).forEach(t=>{
-th+='<tr><td><b>'+t+'</b></td><td>'+byTable[t].count+' Orders</td><td>Rs '+byTable[t].total+'</td></tr>';
-});
-th+='</table></div>';
-document.getElementById('tableWise').innerHTML=th;
-}
-if(all.length==0){document.getElementById('orderList').innerHTML='No Orders.';return;}
-let h='';
-all.slice().reverse().forEach(o=>{
-let list=parseItems(o.items);
-let rows=''; let sn=1;
-let b=calcBill(o);
-list.forEach(it=>{
-let p=getPrice(it.name);
-let line=p*it.qty;
-rows+='<tr><td>'+(sn++)+'</td><td>'+it.name+'</td><td>'+it.qty+'</td><td>Rs '+line+'</td></tr>';
-});
-let btns='';
-let delBtn='<button class="btn btnRed" onclick="askDeletePin(\''+o.id+'\')">🗑️ Delete This Bill - PIN</button>';
-if(o.status=='PENDING'){ btns='<button class="btn btnGreen" onclick="confirmOrder(\''+o.id+'\')">✅ CONFIRM - 15-20 Min</button>'; }
-else if(o.status=='CONFIRMED'){ btns='<b style="color:#25D366">✅ CONFIRMED</b><br><button class="btn btnBlue" onclick="deliveredOrder(\''+o.id+'\')">🛵 DELIVERED</button>'; }
-else if(o.status=='DELIVERED'){ btns='<b style="color:#2196F3">🛵 DELIVERED - DONE ✅</b>'; }
-let fb='';
-if(o.feedback || o.rating){ fb='<div style="font-size:13px;margin-top:6px;background:#f0f0f0;padding:6px;border-radius:6px">Feedback: '+(o.feedback||'')+' '+(o.rating?' | Rating: '+o.rating+' ★':'')+'</div>'; }
-h+='<div class="bill"><h3>KORA 🍔</h3><div class="center">BILL<br>Order ID: '+o.id+'<br>Table: '+o.table+'<br>Time: '+o.time+'</div><table><tr><th>S.No</th><th>Item</th><th>Qty</th><th>Price</th></tr>'+rows+'</table><div style="text-align:right;font-size:13px">Subtotal: Rs '+b.subtotal+'<br>Sales Tax ('+b.taxRate+'% - '+o.pay+'): Rs '+b.tax+'</div><div class="tot">Total: Rs '+b.grand+'</div><div style="font-size:13px;margin-top:8px">Payment: '+o.pay+'<br>Sender: '+o.sender+'<br>Status: '+o.status+'</div>'+fb+'<div style="margin-top:10px">'+btns+delBtn+'</div></div>';
-});
-document.getElementById('orderList').innerHTML=h;
-}
-function confirmOrder(id){
-let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
-let o=all.find(x=>x.id==id);
-if(!o) return;
-o.status='CONFIRMED';
-localStorage.setItem('order_'+id, JSON.stringify(o));
-all=all.map(x=>x.id==id?o:x); localStorage.setItem('kora_all_orders', JSON.stringify(all));
-alert('Bill Confirmed - 15-20 Min!');
-loadOrders();
-}
-function askDeletePin(id){
-pendingDeleteId=id;
-document.getElementById('pinInput').value='';
-document.getElementById('pinErr').style.display='none';
-document.getElementById('pinBox').style.display='flex';
-document.getElementById('pinInput').focus();
-}
-function closePin(){
-pendingDeleteId=null;
-document.getElementById('pinBox').style.display='none';
-}
-function checkPin(){
-let pin=document.getElementById('pinInput').value;
-if(pin==DELETE_PIN){
-let id=pendingDeleteId;
-closePin();
-doDelete(id);
-}else{
-document.getElementById('pinErr').style.display='block';
-document.getElementById('pinInput').value='';
-}
-}
-function doDelete(id){
-let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
-all=all.filter(x=>x.id!=id);
-localStorage.setItem('kora_all_orders', JSON.stringify(all));
-localStorage.removeItem('order_'+id);
-alert('Bill Deleted!');
-loadOrders();
-}
-function deliveredOrder(id){
-let all=JSON.parse(localStorage.getItem('kora_all_orders')||'[]');
-let o=all.find(x=>x.id==id);
-if(!o) return;
-o.status='DELIVERED';
-localStorage.setItem('order_'+id, JSON.stringify(o));
-all=all.map(x=>x.id==id?o:x); localStorage.setItem('kora_all_orders', JSON.stringify(all));
-alert('Bill Delivered - Saved!');
-loadOrders();
-}
-loadTaxSettings();
-showMenu(); loadOrders(); setInterval(loadOrders,5000);
 </script>
 </body>
 </html>
